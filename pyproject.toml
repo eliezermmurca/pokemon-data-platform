@@ -1,0 +1,32 @@
+[project]
+name = "pokemon-data-platform"
+version = "0.1.0"
+description = "Plataforma de dados de Pokémon: PokéAPI -> dlt -> DuckDB/Parquet -> Polars/SQL -> Prefect -> Power BI"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "dlt[duckdb,parquet]",
+    "duckdb",
+    "polars",
+    "pyarrow",
+    "prefect",
+    "requests",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "ruff"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

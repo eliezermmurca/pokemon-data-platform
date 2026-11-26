@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# Dados gerados (reproduzíveis pelo pipeline)
+data/**/*.parquet
+data/**/*.duckdb
+data/**/*.duckdb.wal
+!data/**/.gitkeep
+
+# dlt
+.dlt/secrets.toml
+.dlt/.sources
+_storage/
+
+# Prefect
+.prefect/
+
+# Power BI (arquivos temporários)
+*.pbix.bak
+~$*
+
+# Sistema / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.env

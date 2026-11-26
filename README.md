@@ -1,0 +1,60 @@
+# Pokémon Data Platform
+
+Projeto de portfólio de Engenharia de Dados que coleta dados da [PokéAPI](https://pokeapi.co/),
+processa em camadas (bronze, silver, gold) e disponibiliza indicadores no Power BI.
+
+## Arquitetura
+
+```
+PokéAPI ──> Python + dlt ──> DuckDB + Parquet ──> Polars + SQL ──> Power BI
+ (fonte)     (ingestão)       (armazenamento)     (transformação)   (visualização)
+                         └──────────── Prefect (orquestração) ────────────┘
+```
+
+| Camada   | Ferramenta       | Função                                  |
+|----------|------------------|-----------------------------------------|
+| Fonte    | PokéAPI          | Dados de Pokémon, espécies, tipos etc.  |
+| Ingestão | Python + dlt     | Extração e carga da camada bronze       |
+| Storage  | DuckDB + Parquet | Armazenamento e consultas analíticas    |
+| Transf.  | Polars + SQL     | Limpeza (silver) e modelagem (gold)     |
+| Orquest. | Prefect          | Execução, agendamento e monitoramento   |
+| BI       | Power BI         | Dashboards e indicadores                |
+
+## Indicadores planejados
+
+- Distribuição de Pokémon por tipo e geração
+- Média de atributos por tipo
+- Lendários x não lendários
+- Evoluções, habilidades e combinações de tipos
+- Ranking de atributos ofensivos e defensivos
+
+## Estrutura
+
+```
+src/pokemon_platform/
+  ingestion/        # pipelines dlt (PokéAPI -> bronze)
+  transformation/   # Polars + SQL (bronze -> silver -> gold)
+  orchestration/    # flows Prefect
+sql/                # consultas SQL das camadas silver e gold
+data/               # bronze, silver, gold (gerados, fora do Git)
+bi/                 # arquivos do Power BI
+docs/               # documentação e diagramas
+tests/              # testes
+```
+
+## Como executar
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -e ".[dev]"
+pytest
+```
+
+## Roadmap
+
+- [x] Etapa 0: estrutura do repositório
+- [ ] Etapa 1: ingestão com dlt
+- [ ] Etapa 2: transformação e modelagem
+- [ ] Etapa 3: orquestração com Prefect
+- [ ] Etapa 4: dashboards no Power BI
