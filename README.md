@@ -48,13 +48,14 @@ tests/              # testes
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -e ".[dev]"
+python -m pokemon_platform.ingestion.run   # carga da camada bronze
 pytest
 ```
 
 ## Roadmap
 
-- [x] Etapa 0: estrutura do repositório
-- [ ] Etapa 1: ingestão com dlt
+- [x] Etapa 0: estrutura do repositório ([docs](docs/00-estrutura-inicial.md))
+- [x] Etapa 1: ingestão com dlt ([docs](docs/01-ingestao.md))
 - [ ] Etapa 2: transformação e modelagem
 - [ ] Etapa 3: orquestração com Prefect
 - [ ] Etapa 4: dashboards no Power BI
