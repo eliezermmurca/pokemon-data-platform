@@ -27,3 +27,9 @@ POKEAPI_PAGE_SIZE = 200
 
 # Requisições simultâneas. Valor baixo para respeitar a política de uso justo da PokéAPI.
 DEFAULT_MAX_WORKERS = 8
+
+# Consultas SQL versionadas (uma pasta por camada).
+SQL_DIR = PROJECT_ROOT / "sql"
+
+# Exportação da camada gold em Parquet, lida pelo Power BI.
+GOLD_EXPORT_DIR = DATA_DIR / "gold"
