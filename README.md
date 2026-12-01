@@ -37,6 +37,7 @@ src/pokemon_platform/
   ingestion/        # pipelines dlt (PokéAPI -> bronze)
   transformation/   # Polars + SQL (bronze -> silver -> gold)
   orchestration/    # flows Prefect
+scripts/            # atalhos PowerShell (servidor Prefect e agendamento)
 sql/                # consultas SQL das camadas silver e gold
 data/               # bronze, silver, gold (gerados, fora do Git)
 bi/                 # arquivos do Power BI
@@ -55,10 +56,17 @@ python -m pokemon_platform.transformation.run   # bronze -> silver -> gold -> Pa
 pytest
 ```
 
+Ou o pipeline completo orquestrado pelo Prefect:
+
+```powershell
+python -m pokemon_platform.orchestration.flows  # execução única
+# agendado (segunda 06:00) + interface web: ver docs/03-orquestracao.md
+```
+
 ## Roadmap
 
 - [x] Etapa 0: estrutura do repositório ([docs](docs/00-estrutura-inicial.md))
 - [x] Etapa 1: ingestão com dlt ([docs](docs/01-ingestao.md))
 - [x] Etapa 2: transformação e modelagem ([docs](docs/02-transformacao.md))
-- [ ] Etapa 3: orquestração com Prefect
+- [x] Etapa 3: orquestração com Prefect ([docs](docs/03-orquestracao.md))
 - [ ] Etapa 4: dashboards no Power BI
