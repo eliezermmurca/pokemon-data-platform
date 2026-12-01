@@ -45,7 +45,14 @@ docs/               # documentação e diagramas
 tests/              # testes
 ```
 
-## Como executar
+## Início rápido (Windows)
+
+Dê **duplo clique em `iniciar.bat`**. Na primeira vez ele cria o ambiente e instala
+as dependências; depois mostra um menu para rodar o pipeline, iniciar o agendamento
+com a interface do Prefect, abrir os arquivos do Power BI e rodar os testes.
+Detalhes em [docs/inicializador.md](docs/inicializador.md).
+
+## Como executar (linha de comando)
 
 ```powershell
 python -m venv .venv
