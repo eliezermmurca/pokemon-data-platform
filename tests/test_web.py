@@ -213,3 +213,12 @@ def test_paginas_abrem(client, url):
     r = client.get(url)
     assert r.status_code == 200
     assert "Pokémon Data Platform" in r.text
+
+
+def test_tema_e_versao_dos_estaticos(client):
+    # Botão de tema presente e CSS/JS com ?v= (evita cache antigo depois de atualizar)
+    html = client.get("/times").text
+    assert 'id="btnTheme"' in html and "pdp.tema" in html
+    for nome in ("style.css", "app.js", "damage.js"):
+        assert f"/static/{nome}?v=" in html
+    assert client.get("/static/damage.js").status_code == 200

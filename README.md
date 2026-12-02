@@ -1,56 +1,55 @@
 # Pokémon Data Platform
 
-Projeto de portfólio de Engenharia de Dados que coleta dados da [PokéAPI](https://pokeapi.co/),
-processa em camadas (bronze, silver, gold) e disponibiliza indicadores no Power BI.
+Projeto de portfólio de **Engenharia de Dados**. Ele coleta dados da [PokéAPI](https://pokeapi.co/), processa tudo em camadas (bronze, silver, gold) com verificações de qualidade e entrega o resultado em dois lugares: um **dashboard no Power BI** e uma **aplicação web** (FastAPI) com API REST, Pokédex, rankings, montador de times e calculadora de dano.
 
 ## Arquitetura
 
 ```
-PokéAPI ──> Python + dlt ──> DuckDB + Parquet ──> Polars + SQL ──> Power BI
- (fonte)     (ingestão)       (armazenamento)     (transformação)   (visualização)
-                         └──────────── Prefect (orquestração) ────────────┘
+PokéAPI ──> Python + dlt ──> DuckDB ──> Polars + SQL ──> Parquet (gold) ──┬──> Power BI
+ (fonte)     (ingestão)      (bronze)   (silver / gold)   (camada final)   └──> FastAPI (API + site)
+                  └──────────────── Prefect (orquestração semanal) ────────────────┘
 ```
 
-| Camada   | Ferramenta       | Função                                  |
-|----------|------------------|-----------------------------------------|
-| Fonte    | PokéAPI          | Dados de Pokémon, espécies, tipos etc.  |
-| Ingestão | Python + dlt     | Extração e carga da camada bronze       |
-| Storage  | DuckDB + Parquet | Armazenamento e consultas analíticas    |
-| Transf.  | Polars + SQL     | Limpeza (silver) e modelagem (gold)     |
-| Orquest. | Prefect          | Execução, agendamento e monitoramento   |
-| BI       | Power BI         | Dashboards e indicadores                |
+| Camada | Ferramenta | Função |
+|---|---|---|
+| Fonte | PokéAPI | Pokémon, espécies, formas, tipos, golpes, habilidades, itens, naturezas, evoluções e locais de encontro |
+| Ingestão | Python + dlt | Extração e carga da camada bronze no DuckDB |
+| Transformação | Polars + SQL | Limpeza (silver), modelagem dimensional (gold) e 23 regras de qualidade |
+| Armazenamento | DuckDB + Parquet | Banco analítico local; a gold é exportada em Parquet |
+| Orquestração | Prefect | Pipeline completo agendado para segunda-feira, 06:00 |
+| BI | Power BI (.pbip) | 8 páginas: visão geral, tipos, rankings, Pokédex, golpes, comparador... |
+| Aplicação | FastAPI + Jinja2 + Chart.js | API REST documentada (`/docs`) e site com filtros instantâneos |
 
 Por que cada ferramenta foi escolhida: [docs/ferramentas.md](docs/ferramentas.md)
 
-## Indicadores planejados
+## O que a aplicação web oferece
 
-- Distribuição de Pokémon por tipo e geração
-- Média de atributos por tipo
-- Lendários x não lendários
-- Evoluções, habilidades e combinações de tipos
-- Ranking de atributos ofensivos e defensivos
+- **Pokédex** com filtros instantâneos e combináveis (tipo, geração, categoria, atributos), formas alternativas e ficha completa: atributos, fraquezas, árvore de evolução com condições e onde encontrar em cada jogo.
+- **Rankings**, **Comparador** de até 9 Pokémon e abas de **Golpes**, **Habilidades**, **Itens**, **Tipos**, **Naturezas** e **Evoluções**.
+- **Montador de times:** ficha por Pokémon (forma, shiny, habilidade, natureza, nível, IVs, EVs, item e golpes), análise de cobertura, link para compartilhar e exportação do time como imagem.
+- **Calculadora de dano:** fórmula dos jogos (geração 5+), 16 variações, chance de nocaute, status, clima, itens, habilidades e condições especiais dos golpes, com um **dummy de treino** para testar.
+- **Modo escuro.**
 
 ## Estrutura
 
 ```
 src/pokemon_platform/
-  ingestion/        # pipelines dlt (PokéAPI -> bronze)
-  transformation/   # Polars + SQL (bronze -> silver -> gold)
-  orchestration/    # flows Prefect
+  ingestion/        # PokéAPI -> bronze (dlt)
+  transformation/   # bronze -> silver (Polars) -> gold (SQL) + regras de qualidade
+  orchestration/    # flow e agendamento do Prefect
+  web/              # FastAPI: API REST, páginas (Jinja2) e arquivos estáticos (JS/CSS)
+sql/gold/           # modelos SQL da camada gold (dimensões, fatos, agregados)
+data/               # bronze, silver e gold (gerados pelo pipeline, fora do Git)
+bi/                 # projeto Power BI (.pbip) e scripts que geram modelo e relatório
 scripts/            # atalhos PowerShell (servidor Prefect e agendamento)
-sql/                # consultas SQL das camadas silver e gold
-data/               # bronze, silver, gold (gerados, fora do Git)
-bi/                 # projeto Power BI (.pbip) e geradores do modelo e do relatório
-docs/               # documentação e diagramas
-tests/              # testes
+docs/               # documentação de cada etapa
+tests/              # testes (pytest)
+iniciar.bat         # menu para rodar tudo no Windows
 ```
 
 ## Início rápido (Windows)
 
-Dê **duplo clique em `iniciar.bat`**. Na primeira vez ele cria o ambiente e instala
-as dependências; depois mostra um menu para rodar o pipeline, iniciar o agendamento
-com a interface do Prefect, abrir os arquivos do Power BI e rodar os testes.
-Detalhes em [docs/inicializador.md](docs/inicializador.md).
+Dê **duplo clique em `iniciar.bat`**. Na primeira vez ele cria o ambiente e instala as dependências. Depois mostra um menu para rodar o pipeline, iniciar o agendamento com a interface do Prefect, abrir o Power BI, abrir a aplicação web e rodar os testes. Detalhes em [docs/inicializador.md](docs/inicializador.md).
 
 ## Como executar (linha de comando)
 
@@ -60,18 +59,22 @@ python -m venv .venv
 pip install -e ".[dev]"
 python -m pokemon_platform.ingestion.run        # PokéAPI -> bronze
 python -m pokemon_platform.transformation.run   # bronze -> silver -> gold -> Parquet
-pytest
+python -m pokemon_platform.web                  # site + API em http://127.0.0.1:8000 (docs em /docs)
+pytest --ignore tests/test_orchestration.py     # testes
 ```
 
-Ou o pipeline completo orquestrado pelo Prefect:
+Pipeline completo orquestrado pelo Prefect:
 
 ```powershell
 python -m pokemon_platform.orchestration.flows  # execução única
 # agendado (segunda 06:00) + interface web: ver docs/03-orquestracao.md
-python -m pokemon_platform.web                  # site + API em http://127.0.0.1:8000 (docs em /docs)
 ```
 
-## Roadmap
+Os dados (`data/`) não vão para o Git: são reproduzíveis rodando o pipeline.
+
+## Roadmap e documentação
+
+Cada etapa tem um documento explicando o que o código faz, por quê, como funcionam as funções novas e as conexões (API, banco, arquivos).
 
 - [x] Etapa 0: estrutura do repositório ([docs](docs/00-estrutura-inicial.md))
 - [x] Etapa 1: ingestão com dlt ([docs](docs/01-ingestao.md))
@@ -83,3 +86,10 @@ python -m pokemon_platform.web                  # site + API em http://127.0.0.1
 - [x] Etapa 5.1: filtros instantâneos e combinados, combinações de tipos, golpes por família/efeito, comparador de 9, abas Habilidades, Itens e Tipos ([docs](docs/07-web-filtros-e-novas-abas.md))
 - [x] Etapa 5.2: naturezas, locais de encontro por jogo, árvores de evolução com condições e montador de times com exportação de imagem ([docs](docs/08-evolucoes-naturezas-times.md))
 - [x] Etapa 5.3: EVs com limite 252/510 e calculadora de dano (fórmula dos jogos, 16 rolls, chance de nocaute) com teste em dummy ([docs](docs/09-calculadora-de-dano.md))
+- [x] Etapa 5.4: status no atacante e no alvo, condições especiais dos golpes e modo escuro ([docs](docs/10-status-condicoes-e-modo-escuro.md))
+
+Outros documentos: [ferramentas](docs/ferramentas.md) · [inicializador](docs/inicializador.md)
+
+## Créditos
+
+Dados e imagens: [PokéAPI](https://pokeapi.co/) e [PokeAPI/sprites](https://github.com/PokeAPI/sprites). Pokémon e seus nomes são marcas da Nintendo, Game Freak e The Pokémon Company; este é um projeto de estudo sem fins comerciais.

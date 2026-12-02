@@ -18,6 +18,19 @@ from pokemon_platform.web.repository import Repository
 
 router = APIRouter(include_in_schema=False)
 templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
+STATIC_DIR = Path(__file__).parent / "static"
+
+
+def asset(path: str) -> str:
+    """URL de um arquivo estático com a data de modificação como versão (?v=...).
+
+    Quando o arquivo muda, a URL muda e o navegador baixa a versão nova em vez de
+    usar a cópia antiga do cache (ex.: CSS do modo escuro, damage.js).
+    """
+    return f"/static/{path}?v={int((STATIC_DIR / path).stat().st_mtime)}"
+
+
+templates.env.globals["asset"] = asset
 
 TYPE_PT = {
     "normal": "Normal", "fire": "Fogo", "water": "Água", "grass": "Planta",

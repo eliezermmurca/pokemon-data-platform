@@ -292,7 +292,7 @@ ul.notes { margin: 6px 0 0; padding-left: 18px; font-size: .82rem; color: var(--
 ol.log { margin: 4px 0 0; padding-left: 18px; font-size: .82rem; max-height: 150px; overflow: auto; width: 100%; }
 
 /* Calculadora: resumo da ficha do atacante */
-.atk-ficha { margin-top: .5rem; border-top: 1px solid var(--border, #ddd); padding-top: .5rem; }
+.atk-ficha { margin-top: .5rem; border-top: 1px solid var(--line); padding-top: .5rem; }
 .atk-ficha .af-head { display: flex; gap: .5rem; align-items: center; }
 .atk-ficha .af-head img { width: 56px; height: 56px; image-rendering: pixelated; }
 .atk-ficha img.item { width: 20px; height: 20px; vertical-align: middle; }
@@ -302,3 +302,49 @@ ol.log { margin: 4px 0 0; padding-left: 18px; font-size: .82rem; max-height: 150
 .atk-ficha .af-stats tr.used { background: rgba(255, 196, 0, .18); font-weight: 600; }
 /* O atributo hidden precisa vencer regras como "label { display: flex }" */
 [hidden] { display: none !important; }
+
+/* ------------------------------------------------------------------ modo escuro
+ * Só cores: o layout é o mesmo. O tema fica em <html data-theme="dark|light">,
+ * definido no <head> (base.html) antes de a página aparecer, para não "piscar".
+ * As variáveis do :root cobrem quase tudo; abaixo ficam as cores fixas (fundos
+ * brancos e tons pastel) que precisam de uma versão escura. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #111418; --card: #1b1f26; --text: #e5e7eb; --muted: #9ca3af; --line: #2d333d;
+}
+:root[data-theme="dark"] input, :root[data-theme="dark"] select, :root[data-theme="dark"] textarea,
+:root[data-theme="dark"] input[type=search] { background: #151a21; color: var(--text); border-color: var(--line); }
+:root[data-theme="dark"] button.ghost { background: transparent; }
+:root[data-theme="dark"] button.ghost:hover { background: #2a1714; }
+:root[data-theme="dark"] .chip:not(.on) { background: var(--card); }
+:root[data-theme="dark"] .data th { background: var(--card); }
+:root[data-theme="dark"] .data tbody tr:hover { background: #20252d; }
+:root[data-theme="dark"] .flavor { color: #cbd5e1; }
+:root[data-theme="dark"] .tag { color: #1f2937; }
+:root[data-theme="dark"] .tag.danger { background: #5b1f1f; color: #fecaca; }
+:root[data-theme="dark"] .slider { background: #475569; }
+:root[data-theme="dark"] .def.m400, :root[data-theme="dark"] .def.m200 { background: #4c1d1d; }
+:root[data-theme="dark"] .def.m50, :root[data-theme="dark"] .def.m25 { background: #143d26; }
+:root[data-theme="dark"] .def.m0 { background: #1e2350; }
+:root[data-theme="dark"] .weak { background: #5b1f1f !important; }
+:root[data-theme="dark"] .res { background: #134e2c !important; }
+:root[data-theme="dark"] .imm { background: #262b6b !important; }
+:root[data-theme="dark"] .matrix td.zero { color: #4b5563; }
+:root[data-theme="dark"] .matrix td.diag { outline-color: #e5e7eb; }
+:root[data-theme="dark"] .matrix.nat td.neutral { background: #2d333d; }
+:root[data-theme="dark"] .cmp td.best { background: #4a3b10; }
+:root[data-theme="dark"] .gen.late, :root[data-theme="dark"] .facts .late { background: #431d0a; color: #fdba74; }
+:root[data-theme="dark"] .up { color: #f87171; }
+:root[data-theme="dark"] .down { color: #60a5fa; }
+:root[data-theme="dark"] .evo-card.on { background: #2a1714; border-color: #7f1d1d; }
+:root[data-theme="dark"] .evo-arrow span { background: #2b1a0c; color: #fdba74; border-color: #7c2d12; }
+:root[data-theme="dark"] .evo-kid.on > .evo-arrow span { background: #3b200d; border-color: #c2410c; }
+:root[data-theme="dark"] .slot.sel { background: var(--card); }
+:root[data-theme="dark"] .slot.empty { border-color: #475569; }
+:root[data-theme="dark"] .hero img, :root[data-theme="dark"] .sheet-art img {
+  background: radial-gradient(circle, #2a3039 0 55%, var(--bg) 56%); }
+:root[data-theme="dark"] .dmg-bar { background: #2d333d; }
+:root[data-theme="dark"] .dmg-bar .rng { background: #7f1d1d; }
+:root[data-theme="dark"] .hp { background: #374151; }
+.theme-btn { background: transparent; border: 1px solid #fff8; padding: 6px 10px; font-size: 1rem; line-height: 1; }
+.theme-btn:hover { background: #fff3; }

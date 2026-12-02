@@ -4,14 +4,24 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Pokémon Data Platform{% endblock %}</title>
-  <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}">
+  <script>
+    // Tema (claro/escuro): escolha salva no navegador; sem escolha, segue o sistema.
+    // Roda antes do CSS para a página já abrir com as cores certas.
+    (() => {
+      let t = null;
+      try { t = localStorage.getItem("pdp.tema"); } catch (e) { /* sem storage */ }
+      if (!t) t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      document.documentElement.dataset.theme = t;
+    })();
+  </script>
+  <link rel="stylesheet" href="{{ asset('style.css') }}">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script>
     // Nomes e cores dos tipos, usados pelo app.js em todas as páginas.
     window.TYPE_PT = {{ type_pt | tojson }};
     window.TYPE_COLORS = {{ type_colors | tojson }};
   </script>
-  <script src="{{ url_for('static', path='app.js') }}"></script>
+  <script src="{{ asset('app.js') }}"></script>
 </head>
 <body>
   <header class="topbar">
@@ -29,6 +39,7 @@
       <a href="/comparar" class="{{ 'on' if page == 'comparar' }}">Comparador</a>
       <a href="/times" class="{{ 'on' if page == 'times' }}">Times</a>
       <a href="/docs" class="api">API</a>
+      <button type="button" class="theme-btn" id="btnTheme" title="Alternar modo claro/escuro"></button>
     </nav>
   </header>
   <main>
@@ -38,8 +49,23 @@
   <script>
     // Cores do tema para todos os gráficos
     Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
-    Chart.defaults.color = "#4b5563";
     Chart.defaults.plugins.legend.labels.boxWidth = 12;
+    // Cores de texto e grade dos gráficos acompanham o tema
+    function applyTheme(t) {
+      document.documentElement.dataset.theme = t;
+      const dark = t === "dark";
+      btnTheme.textContent = dark ? "☀️" : "🌙";
+      Chart.defaults.color = dark ? "#cbd5e1" : "#4b5563";
+      Chart.defaults.borderColor = dark ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.1)";
+      Chart.defaults.elements.arc.borderColor = dark ? "#1b1f26" : "#fff";   // contorno das fatias
+      Object.values(Chart.instances).forEach(c => c.update());
+    }
+    applyTheme(document.documentElement.dataset.theme);
+    btnTheme.onclick = () => {
+      const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+      try { localStorage.setItem("pdp.tema", t); } catch (e) { /* sem storage */ }
+      applyTheme(t);
+    };
   </script>
   {% block scripts %}{% endblock %}
 </body>

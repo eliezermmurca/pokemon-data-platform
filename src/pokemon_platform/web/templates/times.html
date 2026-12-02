@@ -32,7 +32,7 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', path='damage.js') }}"></script>
+<script src="{{ asset('damage.js') }}"></script>
 <script>
 const CAT = {{ catalogo | tojson }};
 const NAT = CAT.naturezas, ITEMS = CAT.itens;
@@ -373,6 +373,7 @@ const typeOpts = (sel, none) => (none ? '<option value="">— nenhum —</option
   Object.keys(TYPE_COLORS).sort((a, b) => TYPE_PT[a].localeCompare(TYPE_PT[b], "pt-BR"))
     .map(t => `<option value="${t}" ${t === sel ? "selected" : ""}>${TYPE_PT[t]}</option>`).join("");
 const tgt = {mon: null, d: null, hpNow: null};      // alvo atual (null = dummy)
+const statusOpts = () => Object.entries(DMG.STATUS).map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
 calcCard.innerHTML = `
   <h2>Calculadora de dano <span class="muted small">· fórmula dos jogos (geração 5+), com as 16 variações aleatórias</span></h2>
   <div class="calc-grid">
@@ -381,7 +382,11 @@ calcCard.innerHTML = `
       <label>Golpe <select id="cMove"></select></label>
       <label id="cPowWrap" hidden>Poder (variável) <input id="cPow" type="number" min="1" max="300" class="num-in" value="60"></label>
       <label>Estágio de ataque <select id="cAStage">${stageOpts(0)}</select></label>
-      <label class="check"><input type="checkbox" id="cBurn"> Queimado</label>
+      <div class="calc-row">
+        <label>Status <select id="cAStatus">${statusOpts()}</select></label>
+        <label>HP atual (%) <input id="cAHp" type="number" class="num-in" value="100" min="1" max="100"></label>
+      </div>
+      <label class="check"><input type="checkbox" id="cLate"> Age depois do alvo / foi atingido no turno</label>
       <div id="cAtkInfo" class="atk-ficha"></div>
     </fieldset>
     <fieldset><legend>Alvo</legend>
@@ -393,6 +398,8 @@ calcCard.innerHTML = `
         <label>HP base <input id="cDHp" type="number" class="num-in" value="100" min="1" max="255"></label>
         <label>Def base <input id="cDDef" type="number" class="num-in" value="100" min="1" max="255"></label>
         <label>Def. Esp. base <input id="cDSpd" type="number" class="num-in" value="100" min="1" max="255"></label>
+        <label>Vel. base <input id="cDSpe" type="number" class="num-in" value="100" min="1" max="255"></label>
+        <label>Peso (kg) <input id="cDW" type="number" class="num-in" value="50" min="0.1" max="999.9" step="0.1"></label>
       </div>
       <div class="calc-row">
         <label>Nível <input id="cTLvl" type="number" class="num-in" value="50" min="1" max="100"></label>
@@ -403,7 +410,8 @@ calcCard.innerHTML = `
       <div class="calc-row">
         <label>Natureza <select id="cTNat">${NAT.map(n => `<option value="${n.nature_id}">${esc(n.nature_display)}${n.is_neutral ? "" : ` (+${n.aumenta} −${n.diminui})`}</option>`).join("")}</select></label>
         <label>Habilidade <select id="cTAb"><option value="">—</option></select></label>
-        <label>Item <select id="cTItem"><option value="">nenhum</option><option>Assault Vest</option><option>Eviolite</option></select></label>
+        <label>Item <select id="cTItem"><option value="">nenhum</option><option>Assault Vest</option><option>Eviolite</option><option value="Outro item">Outro item</option></select></label>
+        <label>Status <select id="cTStatus">${statusOpts()}</select></label>
         <label>Estágio de defesa <select id="cDStage">${stageOpts(0)}</select></label>
       </div>
     </fieldset>
@@ -464,8 +472,8 @@ async function calcMoves() {
 }
 function testMove(moveId) {          // botão "Testar" ao lado de cada golpe da ficha
   // Leva a ficha inteira para o teste: o Pokémon em edição vira o atacante e os ajustes
-  // temporários da batalha (estágio, queimadura) voltam ao padrão.
-  cAtk.value = sel; cAStage.value = "0"; cBurn.checked = false;
+  // temporários da batalha (estágio, status, HP atual) voltam ao padrão.
+  cAtk.value = sel; cAStage.value = "0"; cAStatus.value = ""; cAHp.value = 100; cLate.checked = false;
   calcMoves().then(() => { cMove.value = moveId; calcRun(); calcCard.scrollIntoView({behavior: "smooth"}); });
 }
 
@@ -479,14 +487,15 @@ function target() {
     types = [tgt.mon.t1, tgt.mon.t2].filter(Boolean);
     name = tgt.mon.n; sprite_ = tgt.mon.s;
   } else {
-    base = [+cDHp.value || 100, 100, +cDDef.value || 100, 100, +cDSpd.value || 100, 100];
+    base = [+cDHp.value || 100, 100, +cDDef.value || 100, 100, +cDSpd.value || 100, +cDSpe.value || 100];
     types = [cDT1.value, cDT2.value].filter(Boolean).filter((t, i, a) => a.indexOf(t) === i);
     name = "Dummy de treino"; sprite_ = null;
   }
   const stats = calcStats(base, {level: lvl, evs, nature: nat});
   if (tgt.hpNow === null || tgt.hpNow > stats[0]) tgt.hpNow = stats[0];
   return {level: lvl, stats, types, ability: cTAb.value, item: cTItem.value, stage: +cDStage.value,
-          hpNow: tgt.hpNow, name, sprite: sprite_};
+          hpNow: tgt.hpNow, name, sprite: sprite_, status: cTStatus.value,
+          weight: tgt.mon ? tgt.d.info.weight_kg : (+cDW.value || 50)};
 }
 
 // Resumo da ficha usada no cálculo: tudo o que entra na fórmula vem daqui.
@@ -516,16 +525,20 @@ async function calcRun() {
   if (!s || !cMove.value) { cResult.innerHTML = '<p class="muted">Monte a ficha de um Pokémon do time para testar os golpes dele.</p>'; last = null; return; }
   const d = await detail(s.id);
   const m = d.golpes.find(g => g.move_id === +cMove.value);
-  cPowWrap.hidden = !!m.power || m.damage_class_pt === "Status";
+  cPowWrap.hidden = !!m.power || m.damage_class_pt === "Status" || DMG.AUTO_POWER.has(m.move_name);
   const ab = d.habilidades.find(h => h.ability_id === s.ability)?.ability_display || "";
   const atk = {level: s.level, stats: finalStats(s, d), types: [byId.get(s.id).t1, byId.get(s.id).t2].filter(Boolean),
-               ability: ab, item: item(s)?.n || "", stage: +cAStage.value, burned: cBurn.checked};
+               ability: ab, item: item(s)?.n || "", stage: +cAStage.value, status: cAStatus.value,
+               weight: d.info.weight_kg};
+  atk.hpNow = Math.max(1, Math.floor(atk.stats[0] * Math.min(100, Math.max(1, +cAHp.value || 100)) / 100));
   cAtkInfo.innerHTML = atkFicha(s, d, atk, ab, m);
-  const move = {name: m.move_name, type: m.type_name, cls: m.damage_class_pt, power: m.power || (+cPow.value || 0)};
-  const r = DMG.calc(atk, def, move, {crit: cCrit.checked, weather: cWeather.value, screen: cScreen.checked, matrix});
+  const move = {name: m.move_name, display: m.move_display, type: m.type_name, cls: m.damage_class_pt,
+                power: m.power || (DMG.AUTO_POWER.has(m.move_name) ? 0 : +cPow.value || 0)};
+  const r = DMG.calc(atk, def, move, {crit: cCrit.checked, weather: cWeather.value, screen: cScreen.checked,
+                                      late: cLate.checked, matrix});
   last = {r, m, def};
   if (!r.rolls.length || r.eff === 0) {
-    cResult.innerHTML = `<p class="dmg-big">${badge(m.type_name)} <b>${esc(m.move_display)}</b> → ${esc(def.name)}</p>
+    cResult.innerHTML = `<p class="dmg-big">${badge(r.type || m.type_name)} <b>${esc(m.move_display)}</b> → ${esc(def.name)}</p>
       <p class="dmg-num">${r.eff === 0 ? "Não afeta" : "Sem cálculo"}</p><p class="muted">${r.notes.map(esc).join(" ")}</p>`;
     return;
   }
@@ -536,7 +549,7 @@ async function calcRun() {
   const ko = DMG.koChances(r.rolls, def.hpNow).map(k => k.chance > 0
     ? `${k.hits}HKO: <b>${k.chance >= 0.9999 ? "garantido" : (k.chance * 100).toFixed(1).replace(".", ",") + "%"}</b>` : null).filter(Boolean);
   cResult.innerHTML = `
-    <p class="dmg-big">${badge(m.type_name)} <b>${esc(m.move_display)}</b> → ${esc(def.name)}</p>
+    <p class="dmg-big">${badge(r.type || m.type_name)} <b>${esc(m.move_display)}</b> → ${esc(def.name)}</p>
     <p class="dmg-num">${min}–${max} <span class="muted">de dano</span> · <b>${pct(min)}–${pct(max)}</b> <span class="muted">do HP (${hp})</span></p>
     <div class="dmg-bar"><div style="width:${Math.min(100, 100 * min / hp)}%"></div><div class="rng" style="width:${Math.max(0, Math.min(100, 100 * max / hp) - Math.min(100, 100 * min / hp))}%"></div></div>
     <p>${effTxt}${r.fixed ? "" : ` · poder ${r.power} · A ${r.A} vs D ${r.D}`}</p>
@@ -552,7 +565,8 @@ function drawDummy(def) {
   dFig.innerHTML += `<b>${esc(def.name)}</b><span class="types">${def.types.map(badge).join("")}</span>`;
   dBar.style.width = pctHp + "%";
   dBar.className = "hp-bar " + (pctHp <= 20 ? "red" : pctHp <= 50 ? "yellow" : "");
-  dHpTxt.textContent = `HP ${def.hpNow}/${def.stats[0]} · Def ${def.stats[2]} · Def. Esp. ${def.stats[4]}`;
+  dHpTxt.textContent = `HP ${def.hpNow}/${def.stats[0]} · Def ${def.stats[2]} · Def. Esp. ${def.stats[4]} · Vel ${def.stats[5]}`
+    + (def.status ? ` · ${DMG.STATUS[def.status]}` : "");
 }
 btnHit.onclick = () => {
   if (!last || !last.r.rolls.length) return;
