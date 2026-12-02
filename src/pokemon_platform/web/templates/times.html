@@ -22,6 +22,8 @@
 
 <section class="card" id="editor"></section>
 
+<section class="card" id="calcCard"></section>
+
 <section class="grid g2">
   <div class="card"><h2>Fraquezas do time <span class="muted small">· quantos membros sofrem 2x/4x ou resistem a cada tipo</span></h2><div id="weak"></div></div>
   <div class="card"><h2>Cobertura ofensiva <span class="muted small">· tipos atingidos com super efetivo pelos golpes de dano</span></h2><div id="cover"></div></div>
@@ -30,6 +32,7 @@
 {% endblock %}
 
 {% block scripts %}
+<script src="{{ url_for('static', path='damage.js') }}"></script>
 <script>
 const CAT = {{ catalogo | tojson }};
 const NAT = CAT.naturezas, ITEMS = CAT.itens;
@@ -104,6 +107,7 @@ function renderSlots() {
       <span class="types">${badge(p.t1)}${badge(p.t2)}</span>
       ${it ? `<span class="small">${it.s ? `<img class="item" src="${esc(it.s)}" alt="">` : ""}${esc(it.n)}</span>` : ""}</button>`;
   }).join("");
+  calcRefresh();
 }
 slots.onclick = e => { const b = e.target.closest(".slot"); if (b) { sel = +b.dataset.i; renderSlots(); renderEditor(); } };
 
@@ -142,18 +146,20 @@ async function renderEditor() {
       const m = moves.find(x => x.move_id === s.moves[k]);
       return `<div class="move-pick">${m ? badge(m.type_name) : '<span class="type" style="background:#cbd5e1">—</span>'}
         <input data-k="${k}" class="eMove" list="lMoves" type="search" value="${esc(m?.move_display || "")}" placeholder="Golpe ${k + 1}">
-        <span class="muted small">${m ? `${esc(m.damage_class_pt)} · ${m.power ?? "-"} poder · ${m.accuracy ?? "-"}%` : ""}</span></div>`;
+        <span class="muted small">${m ? `${esc(m.damage_class_pt)} · ${m.power ?? "-"} poder · ${m.accuracy ?? "-"}%` : ""}</span>
+        ${m && m.damage_class_pt !== "Status" ? `<button type="button" class="ghost tiny" onclick="testMove(${m.move_id})">Testar dano</button>` : ""}</div>`;
     }).join("")}</div>
     <datalist id="lMoves">${moves.map(m => `<option value="${esc(m.move_display)}">`).join("")}</datalist>
+    <p class="small ev-top" id="evInfo"></p>
     <h3>Atributos <span class="muted small">· IV de 0 a 31; EV de 0 a 252 (máx. 510 no total)</span>
       <button type="button" class="ghost tiny" id="iv31">IV 31</button><button type="button" class="ghost tiny" id="iv0">IV 0</button>
       <button type="button" class="ghost tiny" id="ev0">Zerar EV</button></h3>
     <div class="scroll"><table class="data stats-ed"><thead><tr><th>Atributo</th><th class="num">Base</th><th>IV</th><th>EV</th><th class="num">Final</th><th></th></tr></thead>
       <tbody>${STAT_LABELS.map((l, i) => `<tr><td>${l}</td><td class="num">${d.atributos[i].base_stat}</td>
         <td><input type="number" class="num-in eIv" data-i="${i}" min="0" max="31" value="${s.ivs[i]}"></td>
-        <td><input type="number" class="num-in eEv" data-i="${i}" min="0" max="252" step="4" value="${s.evs[i]}"></td>
-        <td class="num" id="fin${i}"></td><td class="bar-cell"><div class="bar" id="bar${i}"></div></td></tr>`).join("")}</tbody></table></div>
-    <p class="small" id="evInfo"></p>`;
+        <td class="ev-cell"><input type="number" class="num-in eEv" data-i="${i}" min="0" max="252" step="4" value="${s.evs[i]}">
+          <button type="button" class="ghost tiny evMax" data-i="${i}" title="Coloca o máximo possível (até 252)">máx</button></td>
+        <td class="num" id="fin${i}"></td><td class="bar-cell"><div class="bar" id="bar${i}"></div></td></tr>`).join("")}</tbody></table></div>`;
   bindPick(); bindSheet(d); renderStats(); abInfo(d);
 }
 
@@ -197,7 +203,20 @@ function bindSheet(d) {
     changed(true);
   }));
   editor.querySelectorAll(".eIv").forEach(inp => inp.oninput = () => { s.ivs[+inp.dataset.i] = Math.max(0, Math.min(31, +inp.value || 0)); changed(); });
-  editor.querySelectorAll(".eEv").forEach(inp => inp.oninput = () => { s.evs[+inp.dataset.i] = Math.max(0, Math.min(252, +inp.value || 0)); changed(); });
+  // EVs: no máximo 252 por atributo e 510 no total. O valor digitado é limitado ao que ainda resta.
+  const evRoom = i => 510 - s.evs.reduce((a, b) => a + b, 0) + s.evs[i];
+  editor.querySelectorAll(".eEv").forEach(inp => inp.oninput = () => {
+    const i = +inp.dataset.i, v = Math.max(0, Math.min(252, evRoom(i), +inp.value || 0));
+    s.evs[i] = v;
+    if (+inp.value !== v && inp.value !== "") inp.value = v;
+    changed();
+  });
+  editor.querySelectorAll(".evMax").forEach(b => b.onclick = () => {
+    const i = +b.dataset.i;
+    s.evs[i] = Math.min(252, evRoom(i));
+    editor.querySelector(`.eEv[data-i="${i}"]`).value = s.evs[i];
+    changed();
+  });
   iv31.onclick = () => { s.ivs = s.ivs.map(() => 31); changed(true); };
   iv0.onclick = () => { s.ivs = s.ivs.map(() => 0); changed(true); };
   ev0.onclick = () => { s.evs = s.evs.map(() => 0); changed(true); };
@@ -221,8 +240,9 @@ function renderStats() {
     bar.className = "bar " + (up ? "up-bg" : down ? "down-bg" : "");
   });
   const total = s.evs.reduce((a, b) => a + b, 0);
-  evInfo.innerHTML = `Total de atributos: <b>${fin.reduce((a, b) => a + b, 0)}</b> · EVs usados: <b class="${total > 510 ? "down" : ""}">${total}/510</b>` +
-    (total > 510 ? " (acima do limite dos jogos)" : "");
+  evInfo.innerHTML = `Total de atributos: <b>${fin.reduce((a, b) => a + b, 0)}</b> · EVs usados: <b>${total}/510</b> · ` +
+    `<b class="${510 - total ? "up" : "muted"}">restam ${510 - total} pontos</b> para distribuir` +
+    `<span class="muted"> (cada 4 EVs = +1 ponto no atributo, no nível 100)</span>`;
 }
 
 // ------------------------------------------------------------ análise do time
@@ -320,10 +340,12 @@ btnImg.onclick = async () => {
       const up = n.increased_stat === STAT_KEYS[i], down = n.decreased_stat === STAT_KEYS[i];
       ctx.fillStyle = up ? "#dc2626" : down ? "#2563eb" : "#374151"; ctx.font = "bold 13px Segoe UI, sans-serif";
       ctx.fillText(STAT_SHORT[i] + (up ? "▲" : down ? "▼" : ""), x + 18, sy + 13);
-      rr(ctx, x + 70, sy + 3, 330, 12, 6, "#f3f4f6");
-      rr(ctx, x + 70, sy + 3, Math.max(6, Math.min(330, 330 * v / (i === 0 ? 714 : 550) * (100 / Math.max(s.level, 1)))), 12, 6,
+      rr(ctx, x + 70, sy + 3, 300, 12, 6, "#f3f4f6");
+      rr(ctx, x + 70, sy + 3, Math.max(6, Math.min(300, 300 * v / (i === 0 ? 714 : 550) * (100 / Math.max(s.level, 1)))), 12, 6,
          up ? "#f87171" : down ? "#60a5fa" : TYPE_COLORS[p.t1]);
-      ctx.fillStyle = "#111827"; ctx.textAlign = "right"; ctx.fillText(v, x + CW - 20, sy + 13); ctx.textAlign = "left";
+      ctx.fillStyle = "#111827"; ctx.textAlign = "right"; ctx.fillText(v, x + CW - 20, sy + 13);
+      if (s.evs[i]) { ctx.fillStyle = "#9ca3af"; ctx.font = "11px Segoe UI, sans-serif"; ctx.fillText(s.evs[i] + " EV", x + CW - 52, sy + 13); }
+      ctx.textAlign = "left";
     });
   }
   // posições vazias
@@ -341,6 +363,192 @@ btnImg.onclick = async () => {
     btnImg.disabled = false; btnImg.textContent = "Exportar imagem";
   }, "image/png");
 };
+
+// ------------------------------------------------------------ calculadora de dano + dummy
+// O atacante é um Pokémon do time (com a ficha: nível, natureza, IV, EV, habilidade, item).
+// O alvo é um "dummy" configurável ou qualquer Pokémon. A conta está em static/damage.js.
+const STAGES = [...Array(13).keys()].map(i => i - 6);
+const stageOpts = sel => STAGES.map(s => `<option value="${s}" ${s === sel ? "selected" : ""}>${s > 0 ? "+" + s : s}</option>`).join("");
+const typeOpts = (sel, none) => (none ? '<option value="">— nenhum —</option>' : "") +
+  Object.keys(TYPE_COLORS).sort((a, b) => TYPE_PT[a].localeCompare(TYPE_PT[b], "pt-BR"))
+    .map(t => `<option value="${t}" ${t === sel ? "selected" : ""}>${TYPE_PT[t]}</option>`).join("");
+const tgt = {mon: null, d: null, hpNow: null};      // alvo atual (null = dummy)
+calcCard.innerHTML = `
+  <h2>Calculadora de dano <span class="muted small">· fórmula dos jogos (geração 5+), com as 16 variações aleatórias</span></h2>
+  <div class="calc-grid">
+    <fieldset><legend>Atacante</legend>
+      <label>Pokémon do time <select id="cAtk"></select></label>
+      <label>Golpe <select id="cMove"></select></label>
+      <label id="cPowWrap" hidden>Poder (variável) <input id="cPow" type="number" min="1" max="300" class="num-in" value="60"></label>
+      <label>Estágio de ataque <select id="cAStage">${stageOpts(0)}</select></label>
+      <label class="check"><input type="checkbox" id="cBurn"> Queimado</label>
+      <p class="muted small" id="cAtkInfo"></p>
+    </fieldset>
+    <fieldset><legend>Alvo</legend>
+      <label>Pokémon <input id="cTgt" list="lTgt" type="search" placeholder="vazio = dummy de treino"></label>
+      <datalist id="lTgt">${CAT.pokemon.map(p => `<option value="${esc(p.n)}">`).join("")}</datalist>
+      <div id="cDummy" class="calc-row">
+        <label>Tipo 1 <select id="cDT1">${typeOpts("normal")}</select></label>
+        <label>Tipo 2 <select id="cDT2">${typeOpts("", true)}</select></label>
+        <label>HP base <input id="cDHp" type="number" class="num-in" value="100" min="1" max="255"></label>
+        <label>Def base <input id="cDDef" type="number" class="num-in" value="100" min="1" max="255"></label>
+        <label>Def. Esp. base <input id="cDSpd" type="number" class="num-in" value="100" min="1" max="255"></label>
+      </div>
+      <div class="calc-row">
+        <label>Nível <input id="cTLvl" type="number" class="num-in" value="50" min="1" max="100"></label>
+        <label>EV HP <input id="cTEvHp" type="number" class="num-in" value="0" min="0" max="252" step="4"></label>
+        <label>EV Def <input id="cTEvDef" type="number" class="num-in" value="0" min="0" max="252" step="4"></label>
+        <label>EV Def. Esp. <input id="cTEvSpd" type="number" class="num-in" value="0" min="0" max="252" step="4"></label>
+      </div>
+      <div class="calc-row">
+        <label>Natureza <select id="cTNat">${NAT.map(n => `<option value="${n.nature_id}">${esc(n.nature_display)}${n.is_neutral ? "" : ` (+${n.aumenta} −${n.diminui})`}</option>`).join("")}</select></label>
+        <label>Habilidade <select id="cTAb"><option value="">—</option></select></label>
+        <label>Item <select id="cTItem"><option value="">nenhum</option><option>Assault Vest</option><option>Eviolite</option></select></label>
+        <label>Estágio de defesa <select id="cDStage">${stageOpts(0)}</select></label>
+      </div>
+    </fieldset>
+    <fieldset><legend>Campo</legend>
+      <label class="check"><input type="checkbox" id="cCrit"> Acerto crítico (×1,5)</label>
+      <label>Clima <select id="cWeather"><option value="">Nenhum</option><option value="sun">Sol forte</option><option value="rain">Chuva</option></select></label>
+      <label class="check"><input type="checkbox" id="cScreen"> Reflect / Light Screen no alvo</label>
+    </fieldset>
+  </div>
+  <div class="calc-out">
+    <div id="cResult"></div>
+    <div class="dummy">
+      <div class="dummy-fig" id="dFig"></div>
+      <div class="hp"><div class="hp-bar" id="dBar"></div></div>
+      <p class="small" id="dHpTxt"></p>
+      <div class="filters tight"><button type="button" id="btnHit">Usar o golpe no alvo</button>
+        <button type="button" class="ghost" id="btnHeal">Restaurar HP</button></div>
+      <ol class="log" id="dLog"></ol>
+    </div>
+  </div>`;
+cTNat.value = NEUTRAL.nature_id;
+document.querySelectorAll("#calcCard select, #calcCard input:not(#cTgt)").forEach(el =>
+  el.addEventListener(el.tagName === "SELECT" || el.type === "checkbox" ? "change" : "input", () => calcRun()));
+cTgt.addEventListener("input", async () => {
+  const v = norm(cTgt.value.trim());
+  if (!v) { tgt.mon = tgt.d = null; } else {
+    const p = CAT.pokemon.find(x => norm(x.n) === v);
+    if (!p) return;
+    tgt.mon = p; tgt.d = await detail(p.id);
+  }
+  cDummy.hidden = !!tgt.mon;
+  cTAb.innerHTML = '<option value="">—</option>' + (tgt.d ? tgt.d.habilidades.filter(h => h.ability_id)
+    .map(h => `<option>${esc(h.ability_display)}</option>`).join("") : "");
+  tgt.hpNow = null; dLog.innerHTML = "";
+  calcRun();
+});
+
+function calcRefresh() {             // chamado quando o time ou a ficha mudam
+  const members = team().slots.map((s, i) => [s, i]).filter(([s]) => s);
+  const cur = +cAtk.value;
+  cAtk.innerHTML = members.map(([s, i]) => `<option value="${i}">${esc(s.nick || byId.get(s.id).n)}</option>`).join("")
+    || '<option value="">(adicione um Pokémon ao time)</option>';
+  cAtk.value = members.some(([, i]) => i === cur) ? cur : (members.some(([, i]) => i === sel) ? sel : members[0]?.[1] ?? "");
+  calcMoves();
+}
+cAtk.addEventListener("change", () => { calcMoves(); });
+async function calcMoves() {
+  const s = team().slots[+cAtk.value];
+  if (!s) { cMove.innerHTML = ""; return calcRun(); }
+  const d = await detail(s.id);
+  const prev = +cMove.value;
+  const chosen = s.moves.filter(Boolean).map(id => d.golpes.find(g => g.move_id === id)).filter(Boolean);
+  const others = uniqMoves(d).filter(m => m.damage_class_pt !== "Status" && !s.moves.includes(m.move_id));
+  cMove.innerHTML = (chosen.length ? `<optgroup label="Golpes da ficha">${chosen.map(m => `<option value="${m.move_id}">${esc(m.move_display)}</option>`).join("")}</optgroup>` : "") +
+    `<optgroup label="Outros golpes de dano que aprende">${others.map(m => `<option value="${m.move_id}">${esc(m.move_display)}</option>`).join("")}</optgroup>`;
+  if ([...cMove.options].some(o => +o.value === prev)) cMove.value = prev;
+  calcRun();
+}
+function testMove(moveId) {          // botão "Testar" ao lado de cada golpe da ficha
+  cAtk.value = sel; calcMoves().then(() => { cMove.value = moveId; calcRun(); calcCard.scrollIntoView({behavior: "smooth"}); });
+}
+
+function target() {
+  const lvl = Math.max(1, Math.min(100, +cTLvl.value || 50));
+  const evs = [+cTEvHp.value || 0, 0, +cTEvDef.value || 0, 0, +cTEvSpd.value || 0, 0];
+  const nat = NAT.find(n => n.nature_id === +cTNat.value);
+  let base, types, name, sprite_;
+  if (tgt.mon) {
+    base = tgt.d.atributos.map(a => a.base_stat);
+    types = [tgt.mon.t1, tgt.mon.t2].filter(Boolean);
+    name = tgt.mon.n; sprite_ = tgt.mon.s;
+  } else {
+    base = [+cDHp.value || 100, 100, +cDDef.value || 100, 100, +cDSpd.value || 100, 100];
+    types = [cDT1.value, cDT2.value].filter(Boolean).filter((t, i, a) => a.indexOf(t) === i);
+    name = "Dummy de treino"; sprite_ = null;
+  }
+  const stats = calcStats(base, {level: lvl, evs, nature: nat});
+  if (tgt.hpNow === null || tgt.hpNow > stats[0]) tgt.hpNow = stats[0];
+  return {level: lvl, stats, types, ability: cTAb.value, item: cTItem.value, stage: +cDStage.value,
+          hpNow: tgt.hpNow, name, sprite: sprite_};
+}
+
+let last = null;                     // último cálculo (usado pelo botão do dummy)
+async function calcRun() {
+  const s = team().slots[+cAtk.value];
+  const def = target();
+  drawDummy(def);
+  if (!s || !cMove.value) { cResult.innerHTML = '<p class="muted">Monte a ficha de um Pokémon do time para testar os golpes dele.</p>'; last = null; return; }
+  const d = await detail(s.id);
+  const m = d.golpes.find(g => g.move_id === +cMove.value);
+  cPowWrap.hidden = !!m.power || m.damage_class_pt === "Status";
+  const ab = d.habilidades.find(h => h.ability_id === s.ability)?.ability_display || "";
+  const atk = {level: s.level, stats: finalStats(s, d), types: [byId.get(s.id).t1, byId.get(s.id).t2].filter(Boolean),
+               ability: ab, item: item(s)?.n || "", stage: +cAStage.value, burned: cBurn.checked};
+  cAtkInfo.textContent = `Nv. ${s.level} · ${ab || "sem habilidade"} · ${atk.item || "sem item"} · Atq ${atk.stats[1]} / Atq. Esp. ${atk.stats[3]}`;
+  const move = {name: m.move_name, type: m.type_name, cls: m.damage_class_pt, power: m.power || (+cPow.value || 0)};
+  const r = DMG.calc(atk, def, move, {crit: cCrit.checked, weather: cWeather.value, screen: cScreen.checked, matrix});
+  last = {r, m, def};
+  if (!r.rolls.length || r.eff === 0) {
+    cResult.innerHTML = `<p class="dmg-big">${badge(m.type_name)} <b>${esc(m.move_display)}</b> → ${esc(def.name)}</p>
+      <p class="dmg-num">${r.eff === 0 ? "Não afeta" : "Sem cálculo"}</p><p class="muted">${r.notes.map(esc).join(" ")}</p>`;
+    return;
+  }
+  const hp = def.stats[0], min = Math.min(...r.rolls), max = Math.max(...r.rolls);
+  const pct = v => (100 * v / hp).toFixed(1).replace(".", ",") + "%";
+  const multi = m.max_hits > 1 ? `<p><b>Vários acertos:</b> ${m.min_hits}–${m.max_hits} acertos → total de ${min * m.min_hits}–${max * m.max_hits} (${pct(min * m.min_hits)}–${pct(max * m.max_hits)}).</p>` : "";
+  const effTxt = r.eff === 0 ? "não afeta" : r.eff >= 4 ? "super efetivo (×4)" : r.eff > 1 ? "super efetivo (×2)" : r.eff <= 0.25 ? "muito pouco efetivo (×¼)" : r.eff < 1 ? "pouco efetivo (×½)" : "efetividade normal (×1)";
+  const ko = DMG.koChances(r.rolls, def.hpNow).map(k => k.chance > 0
+    ? `${k.hits}HKO: <b>${k.chance >= 0.9999 ? "garantido" : (k.chance * 100).toFixed(1).replace(".", ",") + "%"}</b>` : null).filter(Boolean);
+  cResult.innerHTML = `
+    <p class="dmg-big">${badge(m.type_name)} <b>${esc(m.move_display)}</b> → ${esc(def.name)}</p>
+    <p class="dmg-num">${min}–${max} <span class="muted">de dano</span> · <b>${pct(min)}–${pct(max)}</b> <span class="muted">do HP (${hp})</span></p>
+    <div class="dmg-bar"><div style="width:${Math.min(100, 100 * min / hp)}%"></div><div class="rng" style="width:${Math.max(0, Math.min(100, 100 * max / hp) - Math.min(100, 100 * min / hp))}%"></div></div>
+    <p>${effTxt}${r.fixed ? "" : ` · poder ${r.power} · A ${r.A} vs D ${r.D}`}</p>
+    <p>${ko.length ? ko.join(" · ") : "Não nocauteia em até 4 golpes."} <span class="muted small">(a partir do HP atual do alvo, sem críticos)</span></p>
+    ${multi}
+    <p class="muted small">16 variações: ${r.rolls.join(", ")}</p>
+    ${r.notes.length ? `<ul class="notes">${r.notes.map(n => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}`;
+}
+
+function drawDummy(def) {
+  const pctHp = 100 * def.hpNow / def.stats[0];
+  dFig.innerHTML = def.sprite ? `<img src="${esc(def.sprite)}" alt="">` : '<div class="dummy-doll" title="Dummy de treino">🎯</div>';
+  dFig.innerHTML += `<b>${esc(def.name)}</b><span class="types">${def.types.map(badge).join("")}</span>`;
+  dBar.style.width = pctHp + "%";
+  dBar.className = "hp-bar " + (pctHp <= 20 ? "red" : pctHp <= 50 ? "yellow" : "");
+  dHpTxt.textContent = `HP ${def.hpNow}/${def.stats[0]} · Def ${def.stats[2]} · Def. Esp. ${def.stats[4]}`;
+}
+btnHit.onclick = () => {
+  if (!last || !last.r.rolls.length) return;
+  const {r, m, def} = last;
+  // Golpes de 2 a 5 acertos: 35% / 35% / 15% / 15% (geração 5+)
+  let hits = 1;
+  if (m.max_hits > 1) hits = m.min_hits === m.max_hits ? m.max_hits
+    : (x => (x < 0.35 ? 2 : x < 0.7 ? 3 : x < 0.85 ? 4 : 5))(Math.random());
+  let total = 0;
+  for (let k = 0; k < hits; k++) total += r.rolls[Math.floor(Math.random() * 16)];
+  const before = tgt.hpNow;
+  tgt.hpNow = Math.max(0, tgt.hpNow - total);
+  const pct = (100 * (before - tgt.hpNow) / def.stats[0]).toFixed(1).replace(".", ",");
+  dLog.insertAdjacentHTML("afterbegin", `<li>${esc(m.move_display)}${hits > 1 ? ` (${hits} acertos)` : ""}: <b>${before - tgt.hpNow}</b> de dano (${pct}%)${tgt.hpNow === 0 ? " · <b class='down'>nocaute!</b>" : ""}</li>`);
+  dFig.classList.remove("shake"); void dFig.offsetWidth; dFig.classList.add("shake");
+  calcRun();
+};
+btnHeal.onclick = () => { tgt.hpNow = null; dLog.innerHTML = ""; calcRun(); };
 
 function renderAll() { renderTeams(); renderSlots(); renderEditor(); analysis(); }
 renderAll();

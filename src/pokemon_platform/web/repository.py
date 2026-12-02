@@ -321,8 +321,9 @@ class Repository:
                 [info["species_id"]],
             ),
             "golpes": self._rows(
-                """select m.move_id, m.move_display, m.type_name, m.damage_class_pt, m.power,
-                          m.accuracy, m.pp, b.learn_method_pt, b.level_learned_at, m.short_effect
+                """select m.move_id, m.move_name, m.move_display, m.type_name, m.damage_class_pt,
+                          m.power, m.accuracy, m.pp, m.priority, m.min_hits, m.max_hits,
+                          b.learn_method_pt, b.level_learned_at, m.short_effect
                    from bridge_pokemon_move b join dim_move m using (move_id)
                    where b.pokemon_id = ?
                    order by b.learn_method_pt, b.level_learned_at nulls last, m.move_display""",

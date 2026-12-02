@@ -34,15 +34,15 @@ GOLD_SQL = {
                       3 as generation_number, true as is_main_series, 'Fire boost.' as short_effect""",
     "dim_move": """select * from (values
           (52, 'ember', 'Ember', 'fire', 'special', 'Especial', 40, 100, 25, 0, 1, 'Burns.',
-           'damage+ailment', 'Queimadura', 10, 0, null, false, false, false, false, false, false),
+           'damage+ailment', 'Queimadura', 10, 0, null, false, false, false, false, false, false, null, null),
           (55, 'water-gun', 'Water Gun', 'water', 'special', 'Especial', 40, 100, 25, 0, 1, null,
-           'damage', null, 0, 0, null, false, false, false, false, false, false),
+           'damage', null, 0, 0, null, false, false, false, false, false, false, null, null),
           (5, 'mega-punch', 'Mega Punch', 'normal', 'physical', 'Físico', 80, 85, 20, 0, 1, null,
-           'damage', null, 0, 0, 'Soco', false, false, false, false, false, false))
+           'damage', null, 0, 0, 'Soco', false, false, false, false, false, false, 2, 5))
         t(move_id, move_name, move_display, type_name, damage_class, damage_class_pt, power,
           accuracy, pp, priority, generation_number, short_effect, meta_category, ailment_pt,
           ailment_chance, flinch_chance, family, causes_flinch, drains, heals, recoil, high_crit,
-          multi_hit)""",
+          multi_hit, min_hits, max_hits)""",
     "dim_item": """select 1 as item_id, 'Charcoal' as item_display, 'Type enhancement' as
                    category_display, 'Diversos' as pocket_pt, 30 as fling_power,
                    'Boosts fire.' as short_effect, null as flavor_text, 'https://x/c.png' as

@@ -82,3 +82,4 @@ python -m pokemon_platform.web                  # site + API em http://127.0.0.1
 - [x] Etapa 5: aplicação web com FastAPI (API REST + Pokédex, rankings, comparador) ([docs](docs/06-aplicacao-web.md))
 - [x] Etapa 5.1: filtros instantâneos e combinados, combinações de tipos, golpes por família/efeito, comparador de 9, abas Habilidades, Itens e Tipos ([docs](docs/07-web-filtros-e-novas-abas.md))
 - [x] Etapa 5.2: naturezas, locais de encontro por jogo, árvores de evolução com condições e montador de times com exportação de imagem ([docs](docs/08-evolucoes-naturezas-times.md))
+- [x] Etapa 5.3: EVs com limite 252/510 e calculadora de dano (fórmula dos jogos, 16 rolls, chance de nocaute) com teste em dummy ([docs](docs/09-calculadora-de-dano.md))
