@@ -45,6 +45,11 @@ def generation_number(column: str) -> pl.Expr:
     )
 
 
+def display_name(column: str) -> pl.Expr:
+    """'mr-mime-galar' -> 'Mr Mime Galar' (nome legível para telas e relatórios)."""
+    return pl.col(column).str.replace_all("-", " ").str.to_titlecase()
+
+
 def read_bronze(con: duckdb.DuckDBPyConnection, table: str) -> pl.DataFrame:
     """Lê uma tabela da bronze como DataFrame Polars, sem as colunas técnicas do dlt."""
     df = con.sql(f'select * from bronze."{table}"').pl()
@@ -95,6 +100,7 @@ def build_pokemon(pokemon: pl.DataFrame, types: pl.DataFrame, stats: pl.DataFram
     return (
         pokemon.rename({"id": "pokemon_id", "name": "pokemon_name"})
         .with_columns(
+            display_name=display_name("pokemon_name"),
             height_m=pl.col("height_dm") / 10,
             weight_kg=pl.col("weight_hg") / 10,
         )
@@ -110,6 +116,7 @@ def build_species(species: pl.DataFrame) -> pl.DataFrame:
     return (
         species.rename({"id": "species_id", "name": "species_name"})
         .with_columns(
+            species_display=display_name("species_name"),
             generation_number=generation_number("generation"),
             category=pl.when(pl.col("is_legendary"))
             .then(pl.lit("Lendário"))
@@ -165,7 +172,10 @@ def build_type_effectiveness(types: pl.DataFrame, relations: pl.DataFrame) -> pl
 def build_abilities(ability: pl.DataFrame) -> pl.DataFrame:
     return (
         ability.rename({"id": "ability_id", "name": "ability_name"})
-        .with_columns(generation_number=generation_number("generation"))
+        .with_columns(
+            ability_display=display_name("ability_name"),
+            generation_number=generation_number("generation"),
+        )
         .drop("generation")
         .sort("ability_id")
     )
@@ -185,6 +195,50 @@ def build_evolution(evolution: pl.DataFrame) -> pl.DataFrame:
     return evolution.sort("chain_id", "stage")
 
 
+# Classe de dano e método de aprendizado em português, para telas e relatórios.
+DAMAGE_CLASS_PT = {"physical": "Físico", "special": "Especial", "status": "Status"}
+LEARN_METHOD_PT = {
+    "level-up": "Por nível",
+    "machine": "TM/TR",
+    "egg": "Ovo",
+    "tutor": "Tutor",
+}
+
+
+def build_moves(move: pl.DataFrame, types: pl.DataFrame) -> pl.DataFrame:
+    """Golpes jogáveis (remove golpes 'shadow' e de tipos inexistentes nos jogos atuais)."""
+    return (
+        move.rename({"id": "move_id", "name": "move_name"})
+        .filter(pl.col("type_name").is_in(types.get_column("type_name").to_list()))
+        .with_columns(
+            move_display=display_name("move_name"),
+            damage_class_pt=pl.col("damage_class").replace_strict(
+                DAMAGE_CLASS_PT, default=None, return_dtype=pl.Utf8
+            ),
+            generation_number=generation_number("generation"),
+        )
+        .drop("generation")
+        .sort("move_id")
+    )
+
+
+def build_pokemon_moves(pokemon_moves: pl.DataFrame, moves: pl.DataFrame) -> pl.DataFrame:
+    """Golpes que cada Pokémon aprende, só para golpes existentes em `moves`."""
+    return (
+        pokemon_moves.join(moves.select("move_id"), on="move_id", how="semi")
+        .with_columns(
+            learn_method_pt=pl.col("learn_method").replace_strict(
+                LEARN_METHOD_PT, default="Outro", return_dtype=pl.Utf8
+            )
+        )
+        .select(
+            "pokemon_id", "move_id", "move_name", "learn_method", "learn_method_pt",
+            "level_learned_at", "version_group",
+        )
+        .sort("pokemon_id", "move_id")
+    )
+
+
 # ---------------------------------------------------------------- orquestração
 
 
@@ -194,6 +248,7 @@ def run_silver(con: duckdb.DuckDBPyConnection) -> dict[str, int]:
 
     pokemon_types = build_pokemon_types(read_bronze(con, "pokemon__types"))
     types = build_types(read_bronze(con, "type"), pokemon_types)
+    moves = build_moves(read_bronze(con, "move"), types)
 
     tables = {
         "pokemon": build_pokemon(
@@ -209,6 +264,8 @@ def run_silver(con: duckdb.DuckDBPyConnection) -> dict[str, int]:
         "pokemon_ability": build_pokemon_abilities(read_bronze(con, "pokemon__abilities")),
         "generation": build_generation(read_bronze(con, "generation")),
         "evolution": build_evolution(read_bronze(con, "evolution")),
+        "move": moves,
+        "pokemon_move": build_pokemon_moves(read_bronze(con, "pokemon__moves"), moves),
     }
     for name, df in tables.items():
         write_table(con, SILVER_SCHEMA, name, df)

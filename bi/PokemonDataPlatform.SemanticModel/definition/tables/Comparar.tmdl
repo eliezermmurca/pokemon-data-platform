@@ -1,0 +1,46 @@
+table Comparar
+	lineageTag: 1eb7be29-edac-555b-a29b-76e4ee52ff97
+
+	column 'Pokémon B'
+		dataType: string
+		lineageTag: 38fb303d-7ed6-5940-9ad5-32ab5f8b4713
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Pokémon B]
+
+		annotation SummarizationSetBy = Automatic
+
+	column pokemon_id_b
+		dataType: int64
+		formatString: 0
+		lineageTag: 468a5e1e-2a19-5626-8b21-88eff7a4a402
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [pokemon_id_b]
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Sprite B'
+		dataType: string
+		lineageTag: 9b5768e5-563a-572b-b0f8-e3f1610ae9e8
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Sprite B]
+		dataCategory: ImageUrl
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Tipos B'
+		dataType: string
+		lineageTag: 26525e75-6f61-5dae-ab24-3afcce34ac6c
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Tipos B]
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Comparar = calculated
+		mode: import
+		source = SELECTCOLUMNS(dim_pokemon, "Pokémon B", dim_pokemon[display_name], "pokemon_id_b", dim_pokemon[pokemon_id], "Sprite B", dim_pokemon[sprite_url], "Tipos B", dim_pokemon[type_combo])
+
+	annotation PBI_Id = e6cbce3fc66757ec8fe0f8c32cb06e85

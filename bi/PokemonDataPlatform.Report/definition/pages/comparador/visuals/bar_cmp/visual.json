@@ -1,0 +1,113 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
+  "name": "bar_cmp",
+  "position": {
+    "x": 20,
+    "y": 274,
+    "z": 0,
+    "height": 426,
+    "width": 620,
+    "tabOrder": 0
+  },
+  "visual": {
+    "visualType": "clusteredBarChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fct_stat_long"
+                    }
+                  },
+                  "Property": "stat_label"
+                }
+              },
+              "queryRef": "fct_stat_long.stat_label",
+              "nativeQueryRef": "stat_label",
+              "displayName": "Atributo"
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fct_stat_long"
+                    }
+                  },
+                  "Property": "Atributo A"
+                }
+              },
+              "queryRef": "fct_stat_long.Atributo A",
+              "nativeQueryRef": "Atributo A",
+              "displayName": "A"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fct_stat_long"
+                    }
+                  },
+                  "Property": "Atributo B"
+                }
+              },
+              "queryRef": "fct_stat_long.Atributo B",
+              "nativeQueryRef": "Atributo B",
+              "displayName": "B"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "fct_stat_long"
+                  }
+                },
+                "Property": "stat_label"
+              }
+            },
+            "direction": "Ascending"
+          }
+        ],
+        "isDefaultSort": true
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Atributos base: A x B'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

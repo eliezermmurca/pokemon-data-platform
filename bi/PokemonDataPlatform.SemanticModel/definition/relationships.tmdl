@@ -2,6 +2,10 @@ relationship d84952cc-604a-5bb3-a910-68e1bf9c3c9b
 	fromColumn: fct_pokemon_stats.pokemon_id
 	toColumn: dim_pokemon.pokemon_id
 
+relationship 13be2c38-12a0-56c9-b8e4-1b2bad3e40b3
+	fromColumn: fct_stat_long.pokemon_id
+	toColumn: dim_pokemon.pokemon_id
+
 relationship 2d3f2567-75a4-57bf-b859-5bdcaa9f8505
 	fromColumn: fct_type_defense.pokemon_id
 	toColumn: dim_pokemon.pokemon_id
@@ -28,3 +32,10 @@ relationship 1d06fd25-869c-56d6-9e8d-f40b806caa49
 	fromColumn: bridge_pokemon_ability.ability_id
 	toColumn: dim_ability.ability_id
 
+relationship c606513a-b93a-52c9-a512-19bb5448ae4a
+	fromColumn: bridge_pokemon_move.pokemon_id
+	toColumn: dim_pokemon.pokemon_id
+
+relationship c0bb5517-8bac-5e31-a3a7-69034d81c54a
+	fromColumn: bridge_pokemon_move.move_id
+	toColumn: dim_move.move_id

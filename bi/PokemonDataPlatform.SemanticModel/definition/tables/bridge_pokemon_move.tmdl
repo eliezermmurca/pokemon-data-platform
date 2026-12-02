@@ -1,0 +1,73 @@
+table bridge_pokemon_move
+	lineageTag: ec97539b-594e-5c2f-bb25-2007dbe537fb
+
+	measure 'Qtd Pokémon que Aprendem' = VAR _alt = [Incluir Alternativas] RETURN CALCULATE(DISTINCTCOUNT(bridge_pokemon_move[pokemon_id]), KEEPFILTERS(FILTER(ALL(dim_pokemon[is_default]), _alt || dim_pokemon[is_default])))
+		formatString: #,0
+		displayFolder: Golpes
+		lineageTag: 45336ccd-be3a-5578-93ff-4169894ef5b8
+
+	measure 'Qtd Golpes Aprendidos' = VAR _alt = [Incluir Alternativas] RETURN CALCULATE(DISTINCTCOUNT(bridge_pokemon_move[move_id]), KEEPFILTERS(FILTER(ALL(dim_pokemon[is_default]), _alt || dim_pokemon[is_default])))
+		formatString: #,0
+		displayFolder: Golpes
+		lineageTag: 7d909743-d1b8-56fc-8048-59d765d39fe3
+
+	column pokemon_id
+		dataType: int64
+		formatString: 0
+		lineageTag: f5941a7b-0c18-5593-b2b7-864b002af777
+		summarizeBy: none
+		sourceColumn: pokemon_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column move_id
+		dataType: int64
+		formatString: 0
+		lineageTag: d12b81c6-20c1-5ed1-89fe-2757168299a8
+		summarizeBy: none
+		sourceColumn: move_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column learn_method
+		dataType: string
+		lineageTag: 5157d504-3366-5e37-aa98-d86e4da72404
+		summarizeBy: none
+		sourceColumn: learn_method
+
+		annotation SummarizationSetBy = Automatic
+
+	column learn_method_pt
+		dataType: string
+		lineageTag: acc6371f-3f44-5931-9553-b05260fe4821
+		summarizeBy: none
+		sourceColumn: learn_method_pt
+
+		annotation SummarizationSetBy = Automatic
+
+	column level_learned_at
+		dataType: int64
+		formatString: 0
+		lineageTag: b9b1f9b2-af4a-5fc0-bbf8-2a1a69be295b
+		summarizeBy: none
+		sourceColumn: level_learned_at
+
+		annotation SummarizationSetBy = Automatic
+
+	column version_group
+		dataType: string
+		lineageTag: 21ec9c6d-07e5-59e0-af79-4a3a8e3ad1b1
+		summarizeBy: none
+		sourceColumn: version_group
+
+		annotation SummarizationSetBy = Automatic
+
+	partition bridge_pokemon_move = m
+		mode: import
+		source =
+				let
+				    Fonte = Parquet.Document(File.Contents(PastaGold & "\bridge_pokemon_move.parquet"))
+				in
+				    Fonte
+
+	annotation PBI_ResultType = Table

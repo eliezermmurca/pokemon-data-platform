@@ -1,14 +1,52 @@
 -- Dimensão principal: um registro por Pokémon/forma, com dados da espécie.
 -- is_default = true marca a forma "oficial" (ex.: charizard); false são
--- formas alternativas (megas, regionais...). Use is_default nos filtros do BI
--- para não contar a mesma espécie duas vezes.
+-- formas alternativas (megas, regionais...). form_label traduz isso para o BI.
+
+-- Cadeia de evolução em texto, por cadeia. Ex.:
+--   "Bulbasaur → Ivysaur (nível 16) → Venusaur (nível 32)"
+-- Ramificações (Eevee) aparecem como vários trechos separados por " | ".
+create or replace table gold.evolution_path as
+with edges as (
+    select
+        e.chain_id,
+        e.stage,
+        e.to_species,
+        sf.species_display as from_display,
+        st.species_display as to_display,
+        case
+            when e.min_level is not null then 'nível ' || e.min_level
+            when e.item is not null then replace(e.item, '-', ' ')
+            when e.trigger is not null then replace(e.trigger, '-', ' ')
+        end as how
+    from silver.evolution e
+    left join silver.species sf on sf.species_name = e.from_species
+    left join silver.species st on st.species_name = e.to_species
+)
+select
+    chain_id,
+    coalesce(
+        -- trechos "de → para"; a linha da espécie base só serve se não houver evolução
+        string_agg(
+            from_display || ' → ' || to_display || coalesce(' (' || how || ')', ''),
+            ' | ' order by stage, to_species
+        ) filter (where from_display is not null),
+        max(to_display) || ' (não evolui)'
+    ) as evolution_path
+from edges
+group by chain_id;
+
 create or replace table gold.dim_pokemon as
 select
     p.pokemon_id,
     p.pokemon_name,
+    p.display_name,
     p.is_default,
+    case when p.is_default then 'Padrão' else 'Alternativa' end as form_label,
     s.species_id,
     s.species_name,
+    s.species_display,
+    s.genus,
+    s.flavor_text,
     s.generation_number,
     g.region,
     s.category,
@@ -28,7 +66,10 @@ select
     s.capture_rate,
     s.color,
     s.habitat,
+    s.evolution_chain_id,
+    ep.evolution_path,
     p.sprite_url
 from silver.pokemon p
 join silver.species s on s.species_id = p.species_id
-left join silver.generation g on g.generation_number = s.generation_number;
+left join silver.generation g on g.generation_number = s.generation_number
+left join gold.evolution_path ep on ep.chain_id = s.evolution_chain_id;

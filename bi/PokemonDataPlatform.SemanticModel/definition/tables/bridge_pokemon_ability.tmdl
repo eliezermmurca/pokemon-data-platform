@@ -35,6 +35,14 @@ table bridge_pokemon_ability
 
 		annotation SummarizationSetBy = Automatic
 
+	column hidden_label
+		dataType: string
+		lineageTag: 02552f09-897a-5d8d-861a-ea742ea38815
+		summarizeBy: none
+		sourceColumn: hidden_label
+
+		annotation SummarizationSetBy = Automatic
+
 	column slot
 		dataType: int64
 		formatString: 0
@@ -53,4 +61,3 @@ table bridge_pokemon_ability
 				    Fonte
 
 	annotation PBI_ResultType = Table
-

@@ -1,11 +1,11 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
   "name": "bar_habilidades",
   "position": {
     "x": 652,
-    "y": 272,
+    "y": 344,
     "z": 0,
-    "height": 428,
+    "height": 356,
     "width": 296,
     "tabOrder": 0
   },
@@ -23,12 +23,11 @@
                       "Entity": "dim_ability"
                     }
                   },
-                  "Property": "ability_name"
+                  "Property": "ability_display"
                 }
               },
-              "queryRef": "dim_ability.ability_name",
-              "nativeQueryRef": "ability_name",
-              "active": true,
+              "queryRef": "dim_ability.ability_display",
+              "nativeQueryRef": "ability_display",
               "displayName": "Habilidade"
             }
           ]
@@ -71,6 +70,7 @@
         "isDefaultSort": true
       }
     },
+    "drillFilterOtherVisuals": true,
     "visualContainerObjects": {
       "title": [
         {
@@ -92,7 +92,6 @@
           }
         }
       ]
-    },
-    "drillFilterOtherVisuals": true
+    }
   }
 }

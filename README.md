@@ -77,3 +77,4 @@ python -m pokemon_platform.orchestration.flows  # execução única
 - [x] Etapa 2: transformação e modelagem ([docs](docs/02-transformacao.md))
 - [x] Etapa 3: orquestração com Prefect ([docs](docs/03-orquestracao.md))
 - [x] Etapa 4: dashboards no Power BI ([docs](docs/04-powerbi.md))
+- [x] Etapa 4.1: Pokédex, golpes, comparador, formas alternativas e rankings dinâmicos ([docs](docs/05-pokedex-golpes.md))

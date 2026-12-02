@@ -1,5 +1,5 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
   "name": "mtx_efetividade",
   "position": {
     "x": 20,
@@ -13,26 +13,6 @@
     "visualType": "pivotTable",
     "query": {
       "queryState": {
-        "Columns": {
-          "projections": [
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "dim_type_effectiveness"
-                    }
-                  },
-                  "Property": "defending_type"
-                }
-              },
-              "queryRef": "dim_type_effectiveness.defending_type",
-              "nativeQueryRef": "defending_type",
-              "active": true,
-              "displayName": "Defesa"
-            }
-          ]
-        },
         "Rows": {
           "projections": [
             {
@@ -48,8 +28,26 @@
               },
               "queryRef": "dim_type_effectiveness.attacking_type",
               "nativeQueryRef": "attacking_type",
-              "active": true,
               "displayName": "Ataque"
+            }
+          ]
+        },
+        "Columns": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_type_effectiveness"
+                    }
+                  },
+                  "Property": "defending_type"
+                }
+              },
+              "queryRef": "dim_type_effectiveness.defending_type",
+              "nativeQueryRef": "defending_type",
+              "displayName": "Defesa"
             }
           ]
         },
@@ -73,6 +71,29 @@
         }
       }
     },
+    "drillFilterOtherVisuals": true,
+    "objects": {
+      "subTotals": [
+        {
+          "properties": {
+            "rowSubtotals": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            },
+            "columnSubtotals": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
     "visualContainerObjects": {
       "title": [
         {
@@ -94,7 +115,6 @@
           }
         }
       ]
-    },
-    "drillFilterOtherVisuals": true
+    }
   }
 }

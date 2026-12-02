@@ -48,4 +48,3 @@ table dim_type
 				    Fonte
 
 	annotation PBI_ResultType = Table
-

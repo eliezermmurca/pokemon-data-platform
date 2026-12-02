@@ -1,0 +1,95 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
+  "name": "bar_dano",
+  "position": {
+    "x": 660,
+    "y": 132,
+    "z": 0,
+    "height": 568,
+    "width": 600,
+    "tabOrder": 0
+  },
+  "visual": {
+    "visualType": "clusteredBarChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fct_type_defense"
+                    }
+                  },
+                  "Property": "attacking_type"
+                }
+              },
+              "queryRef": "fct_type_defense.attacking_type",
+              "nativeQueryRef": "attacking_type",
+              "displayName": "Tipo do ataque"
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fct_type_defense"
+                    }
+                  },
+                  "Property": "Dano A"
+                }
+              },
+              "queryRef": "fct_type_defense.Dano A",
+              "nativeQueryRef": "Dano A",
+              "displayName": "A"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fct_type_defense"
+                    }
+                  },
+                  "Property": "Dano B"
+                }
+              },
+              "queryRef": "fct_type_defense.Dano B",
+              "nativeQueryRef": "Dano B",
+              "displayName": "B"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Dano recebido por tipo de ataque: A x B'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

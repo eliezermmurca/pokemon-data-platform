@@ -1,11 +1,11 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
   "name": "slc_categoria",
   "position": {
     "x": 20,
-    "y": 414,
+    "y": 516,
     "z": 0,
-    "height": 286,
+    "height": 184,
     "width": 236,
     "tabOrder": 0
   },
@@ -28,13 +28,13 @@
               },
               "queryRef": "dim_pokemon.category",
               "nativeQueryRef": "category",
-              "active": true,
               "displayName": "Categoria"
             }
           ]
         }
       }
     },
+    "drillFilterOtherVisuals": true,
     "visualContainerObjects": {
       "title": [
         {
@@ -56,7 +56,6 @@
           }
         }
       ]
-    },
-    "drillFilterOtherVisuals": true
+    }
   }
 }

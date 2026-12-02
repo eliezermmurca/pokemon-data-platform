@@ -1,65 +1,105 @@
 table fct_pokemon_stats
 	lineageTag: bbdc86fc-c528-54bd-abf2-0a85a0fc2ce2
 
-	measure 'Média Total' = CALCULATE(AVERAGE(fct_pokemon_stats[total]), dim_pokemon[is_default] = TRUE())
+	measure 'Média Total' = VAR _alt = [Incluir Alternativas] RETURN CALCULATE(AVERAGE(fct_pokemon_stats[total]), KEEPFILTERS(FILTER(ALL(dim_pokemon[is_default]), _alt || dim_pokemon[is_default])))
 		formatString: 0.0
 		displayFolder: Atributos
 		lineageTag: ed304012-315b-598c-8c7e-aa0802b3c194
 
-	measure 'Média HP' = CALCULATE(AVERAGE(fct_pokemon_stats[hp]), dim_pokemon[is_default] = TRUE())
+	measure 'Média HP' = VAR _alt = [Incluir Alternativas] RETURN CALCULATE(AVERAGE(fct_pokemon_stats[hp]), KEEPFILTERS(FILTER(ALL(dim_pokemon[is_default]), _alt || dim_pokemon[is_default])))
 		formatString: 0.0
 		displayFolder: Atributos
 		lineageTag: 5fdb1cc0-af68-53d9-bc70-34277a09de18
 
-	measure 'Média Ataque' = CALCULATE(AVERAGE(fct_pokemon_stats[attack]), dim_pokemon[is_default] = TRUE())
+	measure 'Média Ataque' = VAR _alt = [Incluir Alternativas] RETURN CALCULATE(AVERAGE(fct_pokemon_stats[attack]), KEEPFILTERS(FILTER(ALL(dim_pokemon[is_default]), _alt || dim_pokemon[is_default])))
 		formatString: 0.0
 		displayFolder: Atributos
 		lineageTag: 0ba509be-d22d-57e6-a806-ed269d0d4e11
 
-	measure 'Média Defesa' = CALCULATE(AVERAGE(fct_pokemon_stats[defense]), dim_pokemon[is_default] = TRUE())
+	measure 'Média Defesa' = VAR _alt = [Incluir Alternativas] RETURN CALCULATE(AVERAGE(fct_pokemon_stats[defense]), KEEPFILTERS(FILTER(ALL(dim_pokemon[is_default]), _alt || dim_pokemon[is_default])))
 		formatString: 0.0
 		displayFolder: Atributos
 		lineageTag: 72e956b8-0a4b-55c1-aa22-d4ec4f37e67b
 
-	measure 'Média Ataque Especial' = CALCULATE(AVERAGE(fct_pokemon_stats[sp_attack]), dim_pokemon[is_default] = TRUE())
+	measure 'Média Ataque Especial' = VAR _alt = [Incluir Alternativas] RETURN CALCULATE(AVERAGE(fct_pokemon_stats[sp_attack]), KEEPFILTERS(FILTER(ALL(dim_pokemon[is_default]), _alt || dim_pokemon[is_default])))
 		formatString: 0.0
 		displayFolder: Atributos
 		lineageTag: d9526e17-a8b5-520d-bb8b-5e09f6cfb0fb
 
-	measure 'Média Defesa Especial' = CALCULATE(AVERAGE(fct_pokemon_stats[sp_defense]), dim_pokemon[is_default] = TRUE())
+	measure 'Média Defesa Especial' = VAR _alt = [Incluir Alternativas] RETURN CALCULATE(AVERAGE(fct_pokemon_stats[sp_defense]), KEEPFILTERS(FILTER(ALL(dim_pokemon[is_default]), _alt || dim_pokemon[is_default])))
 		formatString: 0.0
 		displayFolder: Atributos
 		lineageTag: 071507d5-19fa-5555-bc9f-b4c6ff444eb7
 
-	measure 'Média Velocidade' = CALCULATE(AVERAGE(fct_pokemon_stats[speed]), dim_pokemon[is_default] = TRUE())
+	measure 'Média Velocidade' = VAR _alt = [Incluir Alternativas] RETURN CALCULATE(AVERAGE(fct_pokemon_stats[speed]), KEEPFILTERS(FILTER(ALL(dim_pokemon[is_default]), _alt || dim_pokemon[is_default])))
 		formatString: 0.0
 		displayFolder: Atributos
 		lineageTag: 7b2af851-e5ec-53e2-8b90-d3cf61de65e0
 
-	measure 'Maior Total' = CALCULATE(MAX(fct_pokemon_stats[total]), dim_pokemon[is_default] = TRUE())
+	measure 'Maior Total' = VAR _alt = [Incluir Alternativas] RETURN CALCULATE(MAX(fct_pokemon_stats[total]), KEEPFILTERS(FILTER(ALL(dim_pokemon[is_default]), _alt || dim_pokemon[is_default])))
 		formatString: #,0
 		displayFolder: Atributos
 		lineageTag: 718d2a40-cac9-5aa7-b357-33a47881c632
 
-	measure 'Média Índice Ofensivo' = CALCULATE(AVERAGE(fct_pokemon_stats[offensive_score]), dim_pokemon[is_default] = TRUE())
+	measure 'Média Índice Ofensivo' = VAR _alt = [Incluir Alternativas] RETURN CALCULATE(AVERAGE(fct_pokemon_stats[offensive_score]), KEEPFILTERS(FILTER(ALL(dim_pokemon[is_default]), _alt || dim_pokemon[is_default])))
 		formatString: 0.0
 		displayFolder: Índices
 		lineageTag: ffb298fc-cd35-5f69-9417-f3819fe846f3
 
-	measure 'Média Índice Defensivo' = CALCULATE(AVERAGE(fct_pokemon_stats[defensive_score]), dim_pokemon[is_default] = TRUE())
+	measure 'Média Índice Defensivo' = VAR _alt = [Incluir Alternativas] RETURN CALCULATE(AVERAGE(fct_pokemon_stats[defensive_score]), KEEPFILTERS(FILTER(ALL(dim_pokemon[is_default]), _alt || dim_pokemon[is_default])))
 		formatString: 0.0
 		displayFolder: Índices
 		lineageTag: 21c07098-3b1b-5c07-a911-37bb4f96125b
 
-	measure 'Média Fraquezas' = CALCULATE(AVERAGE(fct_pokemon_stats[weaknesses]), dim_pokemon[is_default] = TRUE())
+	measure 'Média Fraquezas' = VAR _alt = [Incluir Alternativas] RETURN CALCULATE(AVERAGE(fct_pokemon_stats[weaknesses]), KEEPFILTERS(FILTER(ALL(dim_pokemon[is_default]), _alt || dim_pokemon[is_default])))
 		formatString: 0.0
 		displayFolder: Índices
 		lineageTag: ab89bd99-6a2e-5a60-83b3-de2938b830f3
 
-	measure 'Média Resistências' = CALCULATE(AVERAGE(fct_pokemon_stats[resistances]), dim_pokemon[is_default] = TRUE())
+	measure 'Média Resistências' = VAR _alt = [Incluir Alternativas] RETURN CALCULATE(AVERAGE(fct_pokemon_stats[resistances]), KEEPFILTERS(FILTER(ALL(dim_pokemon[is_default]), _alt || dim_pokemon[is_default])))
 		formatString: 0.0
 		displayFolder: Índices
 		lineageTag: a8c4dda6-54b3-5698-8664-c60666cd9239
+
+	measure 'Total Atributos' = VAR _alt = [Incluir Alternativas] RETURN CALCULATE(SUM(fct_pokemon_stats[total]), KEEPFILTERS(FILTER(ALL(dim_pokemon[is_default]), _alt || dim_pokemon[is_default])))
+		formatString: #,0
+		displayFolder: Rankings
+		lineageTag: 5b3855dd-9ab2-5c05-8c35-993f1f18fabd
+
+	measure 'Índice Ofensivo' = VAR _alt = [Incluir Alternativas] RETURN CALCULATE(SUM(fct_pokemon_stats[offensive_score]), KEEPFILTERS(FILTER(ALL(dim_pokemon[is_default]), _alt || dim_pokemon[is_default])))
+		formatString: #,0
+		displayFolder: Rankings
+		lineageTag: 9262c75d-d481-5083-afbd-afd25673cecc
+
+	measure 'Índice Defensivo' = VAR _alt = [Incluir Alternativas] RETURN CALCULATE(SUM(fct_pokemon_stats[defensive_score]), KEEPFILTERS(FILTER(ALL(dim_pokemon[is_default]), _alt || dim_pokemon[is_default])))
+		formatString: #,0
+		displayFolder: Rankings
+		lineageTag: 6544e20d-9adc-5ce3-aaf7-9b4237a6fd52
+
+	measure 'Posição Total' = IF(NOT ISBLANK([Total Atributos]), RANKX(ALLSELECTED(dim_pokemon), [Total Atributos], , DESC))
+		formatString: 0
+		displayFolder: Rankings
+		lineageTag: cb47cdbb-5d18-58b6-b0dc-e7bd6fe268ca
+
+	measure 'Posição Ofensivo' = IF(NOT ISBLANK([Índice Ofensivo]), RANKX(ALLSELECTED(dim_pokemon), [Índice Ofensivo], , DESC))
+		formatString: 0
+		displayFolder: Rankings
+		lineageTag: c8e95a0c-3fae-5691-8ef4-5a2450a402d7
+
+	measure 'Posição Defensivo' = IF(NOT ISBLANK([Índice Defensivo]), RANKX(ALLSELECTED(dim_pokemon), [Índice Defensivo], , DESC))
+		formatString: 0
+		displayFolder: Rankings
+		lineageTag: 91b45c69-afd1-578e-84fc-0dc24dbfd3eb
+
+	measure 'Total A' = IF(HASONEVALUE(dim_pokemon[pokemon_id]), SUM(fct_pokemon_stats[total]))
+		formatString: #,0
+		displayFolder: Comparador
+		lineageTag: fd7bad64-e946-58db-b634-e1da066e3305
+
+	measure 'Total B' = VAR _b = SELECTEDVALUE(Comparar[pokemon_id_b]) RETURN IF(NOT ISBLANK(_b), CALCULATE(SUM(fct_pokemon_stats[total]), REMOVEFILTERS(dim_pokemon), dim_pokemon[pokemon_id] = _b))
+		formatString: #,0
+		displayFolder: Comparador
+		lineageTag: f956e60b-3ec0-53ac-bdab-4424ebdc8b90
 
 	column pokemon_id
 		dataType: int64
@@ -181,6 +221,7 @@ table fct_pokemon_stats
 	column rank_total
 		dataType: int64
 		formatString: 0
+		isHidden
 		lineageTag: 08ff733c-4b15-5622-b50e-8d8e8180ed71
 		summarizeBy: none
 		sourceColumn: rank_total
@@ -190,6 +231,7 @@ table fct_pokemon_stats
 	column rank_offensive
 		dataType: int64
 		formatString: 0
+		isHidden
 		lineageTag: 8036d531-3ce1-5484-b5dc-2afd8dc5c954
 		summarizeBy: none
 		sourceColumn: rank_offensive
@@ -199,6 +241,7 @@ table fct_pokemon_stats
 	column rank_defensive
 		dataType: int64
 		formatString: 0
+		isHidden
 		lineageTag: c978796c-a6be-5cf4-85b3-9ebb89f45ebb
 		summarizeBy: none
 		sourceColumn: rank_defensive
@@ -214,4 +257,3 @@ table fct_pokemon_stats
 				    Fonte
 
 	annotation PBI_ResultType = Table
-

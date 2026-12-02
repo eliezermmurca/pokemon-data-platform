@@ -1,0 +1,151 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
+  "name": "tbl_formas",
+  "position": {
+    "x": 20,
+    "y": 254,
+    "z": 0,
+    "height": 330,
+    "width": 620,
+    "tabOrder": 0
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_pokemon"
+                    }
+                  },
+                  "Property": "sprite_url"
+                }
+              },
+              "queryRef": "dim_pokemon.sprite_url",
+              "nativeQueryRef": "sprite_url",
+              "displayName": " "
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_pokemon"
+                    }
+                  },
+                  "Property": "display_name"
+                }
+              },
+              "queryRef": "dim_pokemon.display_name",
+              "nativeQueryRef": "display_name",
+              "displayName": "Forma"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_pokemon"
+                    }
+                  },
+                  "Property": "form_label"
+                }
+              },
+              "queryRef": "dim_pokemon.form_label",
+              "nativeQueryRef": "form_label",
+              "displayName": "Tipo de forma"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_pokemon"
+                    }
+                  },
+                  "Property": "type_combo"
+                }
+              },
+              "queryRef": "dim_pokemon.type_combo",
+              "nativeQueryRef": "type_combo",
+              "displayName": "Tipos"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_pokemon"
+                    }
+                  },
+                  "Property": "height_m"
+                }
+              },
+              "queryRef": "dim_pokemon.height_m",
+              "nativeQueryRef": "height_m",
+              "displayName": "Altura (m)"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_pokemon"
+                    }
+                  },
+                  "Property": "weight_kg"
+                }
+              },
+              "queryRef": "dim_pokemon.weight_kg",
+              "nativeQueryRef": "weight_kg",
+              "displayName": "Peso (kg)"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "objects": {
+      "total": [
+        {
+          "properties": {
+            "totals": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Formas (padrão e alternativas)'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

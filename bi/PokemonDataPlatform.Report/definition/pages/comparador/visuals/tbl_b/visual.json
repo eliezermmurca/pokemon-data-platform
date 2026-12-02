@@ -1,0 +1,106 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
+  "name": "tbl_b",
+  "position": {
+    "x": 340,
+    "y": 112,
+    "z": 0,
+    "height": 150,
+    "width": 300,
+    "tabOrder": 0
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Comparar"
+                    }
+                  },
+                  "Property": "Sprite B"
+                }
+              },
+              "queryRef": "Comparar.Sprite B",
+              "nativeQueryRef": "Sprite B",
+              "displayName": " "
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Comparar"
+                    }
+                  },
+                  "Property": "Pokémon B"
+                }
+              },
+              "queryRef": "Comparar.Pokémon B",
+              "nativeQueryRef": "Pokémon B",
+              "displayName": "Pokémon"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Comparar"
+                    }
+                  },
+                  "Property": "Tipos B"
+                }
+              },
+              "queryRef": "Comparar.Tipos B",
+              "nativeQueryRef": "Tipos B",
+              "displayName": "Tipos"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "objects": {
+      "total": [
+        {
+          "properties": {
+            "totals": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'B'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

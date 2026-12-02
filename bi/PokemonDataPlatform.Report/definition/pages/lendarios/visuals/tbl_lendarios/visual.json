@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
   "name": "tbl_lendarios",
   "position": {
-    "x": 652,
+    "x": 760,
     "y": 20,
     "z": 0,
     "height": 330,
-    "width": 608,
+    "width": 500,
     "tabOrder": 0
   },
   "visual": {
@@ -38,11 +38,11 @@
                       "Entity": "dim_pokemon"
                     }
                   },
-                  "Property": "pokemon_name"
+                  "Property": "display_name"
                 }
               },
-              "queryRef": "dim_pokemon.pokemon_name",
-              "nativeQueryRef": "pokemon_name",
+              "queryRef": "dim_pokemon.display_name",
+              "nativeQueryRef": "display_name",
               "displayName": "Pokémon"
             },
             {
@@ -77,17 +77,17 @@
             },
             {
               "field": {
-                "Column": {
+                "Measure": {
                   "Expression": {
                     "SourceRef": {
                       "Entity": "fct_pokemon_stats"
                     }
                   },
-                  "Property": "total"
+                  "Property": "Total Atributos"
                 }
               },
-              "queryRef": "fct_pokemon_stats.total",
-              "nativeQueryRef": "total",
+              "queryRef": "fct_pokemon_stats.Total Atributos",
+              "nativeQueryRef": "Total Atributos",
               "displayName": "Total"
             }
           ]
@@ -97,13 +97,13 @@
         "sort": [
           {
             "field": {
-              "Column": {
+              "Measure": {
                 "Expression": {
                   "SourceRef": {
                     "Entity": "fct_pokemon_stats"
                   }
                 },
-                "Property": "total"
+                "Property": "Total Atributos"
               }
             },
             "direction": "Descending"
@@ -113,6 +113,21 @@
       }
     },
     "drillFilterOtherVisuals": true,
+    "objects": {
+      "total": [
+        {
+          "properties": {
+            "totals": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
     "visualContainerObjects": {
       "title": [
         {
@@ -135,62 +150,5 @@
         }
       ]
     }
-  },
-  "filterConfig": {
-    "filters": [
-      {
-        "name": "only_default",
-        "field": {
-          "Column": {
-            "Expression": {
-              "SourceRef": {
-                "Entity": "dim_pokemon"
-              }
-            },
-            "Property": "is_default"
-          }
-        },
-        "type": "Categorical",
-        "filter": {
-          "Version": 2,
-          "From": [
-            {
-              "Name": "d",
-              "Entity": "dim_pokemon",
-              "Type": 0
-            }
-          ],
-          "Where": [
-            {
-              "Condition": {
-                "In": {
-                  "Expressions": [
-                    {
-                      "Column": {
-                        "Expression": {
-                          "SourceRef": {
-                            "Source": "d"
-                          }
-                        },
-                        "Property": "is_default"
-                      }
-                    }
-                  ],
-                  "Values": [
-                    [
-                      {
-                        "Literal": {
-                          "Value": "true"
-                        }
-                      }
-                    ]
-                  ]
-                }
-              }
-            }
-          ]
-        }
-      }
-    ]
   }
 }

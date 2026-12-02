@@ -39,7 +39,19 @@ CHECKS: list[Check] = [
     _unique("gold.dim_type", "type_id"),
     _unique("gold.dim_ability", "ability_id"),
     _unique("gold.fct_pokemon_stats", "pokemon_id"),
+    _unique("gold.dim_move", "move_id"),
+    _unique("gold.bridge_pokemon_move", "pokemon_id::varchar || '-' || move_id::varchar"),
+    _not_null("gold.dim_pokemon", "display_name"),
     _not_null("gold.dim_pokemon", "primary_type"),
+    Check(
+        "6 atributos por Pokémon em fct_stat_long",
+        "select abs((select count(*) * 6 from gold.dim_pokemon) - count(*)) from gold.fct_stat_long",
+    ),
+    Check(
+        "todo golpe aprendido existe em dim_move",
+        """select count(*) from gold.bridge_pokemon_move b
+           left join gold.dim_move m using (move_id) where m.move_id is null""",
+    ),
     _not_null("gold.dim_pokemon", "generation_number"),
     _not_null("gold.fct_pokemon_stats", "total"),
     Check(

@@ -3,9 +3,9 @@
   "name": "tbl_combos",
   "position": {
     "x": 652,
-    "y": 20,
+    "y": 132,
     "z": 0,
-    "height": 240,
+    "height": 200,
     "width": 608,
     "tabOrder": 0
   },
@@ -95,6 +95,21 @@
       }
     },
     "drillFilterOtherVisuals": true,
+    "objects": {
+      "total": [
+        {
+          "properties": {
+            "totals": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
     "visualContainerObjects": {
       "title": [
         {

@@ -34,6 +34,29 @@ def _english(entries: list[dict[str, Any]], field: str) -> str | None:
     return None
 
 
+def _english_latest(entries: list[dict[str, Any]], field: str) -> str | None:
+    """Como `_english`, mas pega a ÚLTIMA entrada em inglês (texto do jogo mais recente)."""
+    for entry in reversed(entries):
+        if entry["language"]["name"] == "en":
+            return " ".join(entry[field].split())
+    return None
+
+
+MAIN_LEARN_METHODS = {"level-up", "machine", "egg", "tutor"}
+
+
+def _latest_learn_detail(details: list[dict[str, Any]]) -> dict[str, Any]:
+    """Um golpe tem um registro por versão do jogo; usamos o da versão mais recente.
+
+    A versão é identificada pelo id na URL do `version_group` (maior = mais recente).
+    Damos preferência aos métodos dos jogos principais (nível, TM, ovo, tutor):
+    jogos derivados (ex.: "champions", método "train") ensinam quase tudo e
+    esconderiam a informação útil.
+    """
+    main = [d for d in details if d["move_learn_method"]["name"] in MAIN_LEARN_METHODS]
+    return max(main or details, key=lambda d: _id_from_url(d["version_group"]["url"]) or 0)
+
+
 def parse_pokemon(data: dict[str, Any]) -> dict[str, Any]:
     pokemon_id = data["id"]
     return {
@@ -67,6 +90,39 @@ def parse_pokemon(data: dict[str, Any]) -> dict[str, Any]:
             }
             for a in data["abilities"]
         ],
+        # Golpes que o Pokémon aprende (uma linha por golpe, versão mais recente).
+        "moves": [
+            {
+                "pokemon_id": pokemon_id,
+                "move_id": _id_from_url(m["move"]["url"]),
+                "move_name": m["move"]["name"],
+                "learn_method": _name(detail["move_learn_method"]),
+                "level_learned_at": detail["level_learned_at"],
+                "version_group": _name(detail["version_group"]),
+            }
+            for m in data.get("moves", [])
+            if m.get("version_group_details")
+            for detail in [_latest_learn_detail(m["version_group_details"])]
+        ],
+    }
+
+
+def parse_move(data: dict[str, Any]) -> dict[str, Any]:
+    """Detalhes de um golpe: tipo, classe (físico/especial/status), poder, precisão, PP."""
+    effect = _english(data.get("effect_entries", []), "short_effect")
+    if effect and data.get("effect_chance") is not None:
+        effect = effect.replace("$effect_chance", str(data["effect_chance"]))
+    return {
+        "id": data["id"],
+        "name": data["name"],
+        "type_name": _name(data.get("type")),
+        "damage_class": _name(data.get("damage_class")),
+        "power": data.get("power"),
+        "accuracy": data.get("accuracy"),
+        "pp": data.get("pp"),
+        "priority": data.get("priority"),
+        "generation": _name(data.get("generation")),
+        "short_effect": effect,
     }
 
 
@@ -86,6 +142,9 @@ def parse_species(data: dict[str, Any]) -> dict[str, Any]:
         "habitat": _name(data.get("habitat")),
         "evolves_from_species": _name(data.get("evolves_from_species")),
         "evolution_chain_id": _id_from_url(chain["url"]) if chain else None,
+        # Textos da Pokédex: categoria ("Seed Pokémon") e descrição do jogo mais recente.
+        "genus": _english(data.get("genera", []), "genus"),
+        "flavor_text": _english_latest(data.get("flavor_text_entries", []), "flavor_text"),
     }
 
 

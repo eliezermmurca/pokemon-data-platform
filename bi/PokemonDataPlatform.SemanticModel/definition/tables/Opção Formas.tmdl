@@ -1,0 +1,21 @@
+table 'Opção Formas'
+	lineageTag: 685200ce-ad62-5898-b2ac-b9f5f8e4f180
+
+	measure 'Incluir Alternativas' = SELECTEDVALUE('Opção Formas'[Incluir formas alternativas], "Não") = "Sim"
+		displayFolder: Controle
+		lineageTag: 6612c3d2-d49e-5057-aa07-c1bf287a2433
+
+	column 'Incluir formas alternativas'
+		dataType: string
+		lineageTag: 6eed281c-44e7-56a5-ad54-75bd9cfe1730
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Incluir formas alternativas]
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'Opção Formas' = calculated
+		mode: import
+		source = DATATABLE("Incluir formas alternativas", STRING, {{"Não"}, {"Sim"}})
+
+	annotation PBI_Id = d4bb2814af5657a9ac0e307d86f5aa75

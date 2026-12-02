@@ -1,0 +1,256 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
+  "name": "tbl_golpes",
+  "position": {
+    "x": 20,
+    "y": 1208,
+    "z": 0,
+    "height": 560,
+    "width": 1240,
+    "tabOrder": 0
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_move"
+                    }
+                  },
+                  "Property": "move_display"
+                }
+              },
+              "queryRef": "dim_move.move_display",
+              "nativeQueryRef": "move_display",
+              "displayName": "Golpe"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_move"
+                    }
+                  },
+                  "Property": "type_name"
+                }
+              },
+              "queryRef": "dim_move.type_name",
+              "nativeQueryRef": "type_name",
+              "displayName": "Tipo"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_move"
+                    }
+                  },
+                  "Property": "damage_class_pt"
+                }
+              },
+              "queryRef": "dim_move.damage_class_pt",
+              "nativeQueryRef": "damage_class_pt",
+              "displayName": "Classe"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_move"
+                    }
+                  },
+                  "Property": "power"
+                }
+              },
+              "queryRef": "dim_move.power",
+              "nativeQueryRef": "power",
+              "displayName": "Poder"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_move"
+                    }
+                  },
+                  "Property": "accuracy"
+                }
+              },
+              "queryRef": "dim_move.accuracy",
+              "nativeQueryRef": "accuracy",
+              "displayName": "Precisão"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_move"
+                    }
+                  },
+                  "Property": "pp"
+                }
+              },
+              "queryRef": "dim_move.pp",
+              "nativeQueryRef": "pp",
+              "displayName": "PP"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "bridge_pokemon_move"
+                    }
+                  },
+                  "Property": "learn_method_pt"
+                }
+              },
+              "queryRef": "bridge_pokemon_move.learn_method_pt",
+              "nativeQueryRef": "learn_method_pt",
+              "displayName": "Como aprende"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "bridge_pokemon_move"
+                    }
+                  },
+                  "Property": "level_learned_at"
+                }
+              },
+              "queryRef": "bridge_pokemon_move.level_learned_at",
+              "nativeQueryRef": "level_learned_at",
+              "displayName": "Nível"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "bridge_pokemon_move"
+                  }
+                },
+                "Property": "learn_method_pt"
+              }
+            },
+            "direction": "Ascending"
+          }
+        ],
+        "isDefaultSort": true
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "objects": {
+      "total": [
+        {
+          "properties": {
+            "totals": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Golpes que pode aprender (forma padrão)'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "filterConfig": {
+    "filters": [
+      {
+        "name": "only_default",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "dim_pokemon"
+              }
+            },
+            "Property": "is_default"
+          }
+        },
+        "type": "Categorical",
+        "filter": {
+          "Version": 2,
+          "From": [
+            {
+              "Name": "s",
+              "Entity": "dim_pokemon",
+              "Type": 0
+            }
+          ],
+          "Where": [
+            {
+              "Condition": {
+                "In": {
+                  "Expressions": [
+                    {
+                      "Column": {
+                        "Expression": {
+                          "SourceRef": {
+                            "Source": "s"
+                          }
+                        },
+                        "Property": "is_default"
+                      }
+                    }
+                  ],
+                  "Values": [
+                    [
+                      {
+                        "Literal": {
+                          "Value": "true"
+                        }
+                      }
+                    ]
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

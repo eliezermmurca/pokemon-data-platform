@@ -1,10 +1,25 @@
 table fct_type_defense
 	lineageTag: 7afd26fc-a54b-5268-98f1-afd3162cf5c4
 
-	measure 'Dano Médio Recebido' = CALCULATE(AVERAGE(fct_type_defense[multiplier]), dim_pokemon[is_default] = TRUE())
+	measure 'Dano Médio Recebido' = VAR _alt = [Incluir Alternativas] RETURN CALCULATE(AVERAGE(fct_type_defense[multiplier]), KEEPFILTERS(FILTER(ALL(dim_pokemon[is_default]), _alt || dim_pokemon[is_default])))
 		formatString: 0.00x
 		displayFolder: Tipos
 		lineageTag: 1b82f966-5559-547e-a122-e473528a691c
+
+	measure 'Dano Recebido' = AVERAGE(fct_type_defense[multiplier])
+		formatString: 0.##x
+		displayFolder: Tipos
+		lineageTag: e99778dc-5e8d-5f82-a456-b8d9d0fc4fa5
+
+	measure 'Dano A' = IF(HASONEVALUE(dim_pokemon[pokemon_id]), AVERAGE(fct_type_defense[multiplier]))
+		formatString: 0.##x
+		displayFolder: Comparador
+		lineageTag: 5610bf69-3084-5cad-bb6b-47df91b45ea4
+
+	measure 'Dano B' = VAR _b = SELECTEDVALUE(Comparar[pokemon_id_b]) RETURN IF(NOT ISBLANK(_b), CALCULATE(AVERAGE(fct_type_defense[multiplier]), REMOVEFILTERS(dim_pokemon), dim_pokemon[pokemon_id] = _b))
+		formatString: 0.##x
+		displayFolder: Comparador
+		lineageTag: 72e3a23c-f89d-5f55-86a3-1538f615a8b6
 
 	column pokemon_id
 		dataType: int64
@@ -41,4 +56,3 @@ table fct_type_defense
 				    Fonte
 
 	annotation PBI_ResultType = Table
-

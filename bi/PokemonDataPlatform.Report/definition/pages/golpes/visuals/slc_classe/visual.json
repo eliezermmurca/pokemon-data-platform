@@ -1,0 +1,61 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
+  "name": "slc_classe",
+  "position": {
+    "x": 20,
+    "y": 454,
+    "z": 0,
+    "height": 120,
+    "width": 236,
+    "tabOrder": 0
+  },
+  "visual": {
+    "visualType": "slicer",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_move"
+                    }
+                  },
+                  "Property": "damage_class_pt"
+                }
+              },
+              "queryRef": "dim_move.damage_class_pt",
+              "nativeQueryRef": "damage_class_pt",
+              "displayName": "Classe"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Classe'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

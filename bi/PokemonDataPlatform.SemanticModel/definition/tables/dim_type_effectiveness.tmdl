@@ -40,4 +40,3 @@ table dim_type_effectiveness
 				    Fonte
 
 	annotation PBI_ResultType = Table
-

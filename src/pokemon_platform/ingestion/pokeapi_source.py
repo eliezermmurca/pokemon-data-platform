@@ -21,6 +21,7 @@ from pokemon_platform.ingestion.parsers import (
     flatten_evolution_chain,
     parse_ability,
     parse_generation,
+    parse_move,
     parse_pokemon,
     parse_species,
     parse_type,
@@ -37,6 +38,7 @@ RESOURCES: dict[str, tuple[str, Parser, str | None]] = {
     "ability": ("ability", parse_ability, "id"),
     "generation": ("generation", parse_generation, "id"),
     "evolution-chain": ("evolution", flatten_evolution_chain, None),
+    "move": ("move", parse_move, "id"),
 }
 
 

@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
   "name": "rk_ofensivo",
   "position": {
-    "x": 440,
+    "x": 602,
     "y": 20,
     "z": 0,
     "height": 680,
-    "width": 400,
+    "width": 324,
     "tabOrder": 0
   },
   "visual": {
@@ -17,17 +17,17 @@
           "projections": [
             {
               "field": {
-                "Column": {
+                "Measure": {
                   "Expression": {
                     "SourceRef": {
                       "Entity": "fct_pokemon_stats"
                     }
                   },
-                  "Property": "rank_offensive"
+                  "Property": "Posição Ofensivo"
                 }
               },
-              "queryRef": "fct_pokemon_stats.rank_offensive",
-              "nativeQueryRef": "rank_offensive",
+              "queryRef": "fct_pokemon_stats.Posição Ofensivo",
+              "nativeQueryRef": "Posição Ofensivo",
               "displayName": "#"
             },
             {
@@ -53,11 +53,11 @@
                       "Entity": "dim_pokemon"
                     }
                   },
-                  "Property": "pokemon_name"
+                  "Property": "display_name"
                 }
               },
-              "queryRef": "dim_pokemon.pokemon_name",
-              "nativeQueryRef": "pokemon_name",
+              "queryRef": "dim_pokemon.display_name",
+              "nativeQueryRef": "display_name",
               "displayName": "Pokémon"
             },
             {
@@ -73,21 +73,21 @@
               },
               "queryRef": "dim_pokemon.type_combo",
               "nativeQueryRef": "type_combo",
-              "displayName": "Tipo"
+              "displayName": "Tipos"
             },
             {
               "field": {
-                "Column": {
+                "Measure": {
                   "Expression": {
                     "SourceRef": {
                       "Entity": "fct_pokemon_stats"
                     }
                   },
-                  "Property": "offensive_score"
+                  "Property": "Índice Ofensivo"
                 }
               },
-              "queryRef": "fct_pokemon_stats.offensive_score",
-              "nativeQueryRef": "offensive_score",
+              "queryRef": "fct_pokemon_stats.Índice Ofensivo",
+              "nativeQueryRef": "Índice Ofensivo",
               "displayName": "Pontos"
             }
           ]
@@ -97,13 +97,13 @@
         "sort": [
           {
             "field": {
-              "Column": {
+              "Measure": {
                 "Expression": {
                   "SourceRef": {
                     "Entity": "fct_pokemon_stats"
                   }
                 },
-                "Property": "rank_offensive"
+                "Property": "Posição Ofensivo"
               }
             },
             "direction": "Ascending"
@@ -113,6 +113,21 @@
       }
     },
     "drillFilterOtherVisuals": true,
+    "objects": {
+      "total": [
+        {
+          "properties": {
+            "totals": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
     "visualContainerObjects": {
       "title": [
         {
@@ -139,15 +154,15 @@
   "filterConfig": {
     "filters": [
       {
-        "name": "top_rank_offensive",
+        "name": "top_ofensivo",
         "field": {
-          "Column": {
+          "Measure": {
             "Expression": {
               "SourceRef": {
                 "Entity": "fct_pokemon_stats"
               }
             },
-            "Property": "rank_offensive"
+            "Property": "Posição Ofensivo"
           }
         },
         "type": "Advanced",
@@ -155,7 +170,7 @@
           "Version": 2,
           "From": [
             {
-              "Name": "t",
+              "Name": "f",
               "Entity": "fct_pokemon_stats",
               "Type": 0
             }
@@ -163,76 +178,47 @@
           "Where": [
             {
               "Condition": {
-                "Comparison": {
-                  "ComparisonKind": 4,
+                "And": {
                   "Left": {
-                    "Column": {
-                      "Expression": {
-                        "SourceRef": {
-                          "Source": "t"
+                    "Comparison": {
+                      "ComparisonKind": 1,
+                      "Left": {
+                        "Measure": {
+                          "Expression": {
+                            "SourceRef": {
+                              "Source": "f"
+                            }
+                          },
+                          "Property": "Posição Ofensivo"
                         }
                       },
-                      "Property": "rank_offensive"
+                      "Right": {
+                        "Literal": {
+                          "Value": "0L"
+                        }
+                      }
                     }
                   },
                   "Right": {
-                    "Literal": {
-                      "Value": "10L"
-                    }
-                  }
-                }
-              }
-            }
-          ]
-        }
-      },
-      {
-        "name": "only_default",
-        "field": {
-          "Column": {
-            "Expression": {
-              "SourceRef": {
-                "Entity": "dim_pokemon"
-              }
-            },
-            "Property": "is_default"
-          }
-        },
-        "type": "Categorical",
-        "filter": {
-          "Version": 2,
-          "From": [
-            {
-              "Name": "d",
-              "Entity": "dim_pokemon",
-              "Type": 0
-            }
-          ],
-          "Where": [
-            {
-              "Condition": {
-                "In": {
-                  "Expressions": [
-                    {
-                      "Column": {
-                        "Expression": {
-                          "SourceRef": {
-                            "Source": "d"
-                          }
-                        },
-                        "Property": "is_default"
-                      }
-                    }
-                  ],
-                  "Values": [
-                    [
-                      {
+                    "Comparison": {
+                      "ComparisonKind": 4,
+                      "Left": {
+                        "Measure": {
+                          "Expression": {
+                            "SourceRef": {
+                              "Source": "f"
+                            }
+                          },
+                          "Property": "Posição Ofensivo"
+                        }
+                      },
+                      "Right": {
                         "Literal": {
-                          "Value": "true"
+                          "Value": "10L"
                         }
                       }
-                    ]
-                  ]
+                    }
+                  }
                 }
               }
             }

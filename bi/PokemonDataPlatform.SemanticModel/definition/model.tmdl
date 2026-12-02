@@ -6,15 +6,17 @@ model Model
 		legacyRedirects
 		returnErrorValuesAsNull
 
-annotation PBI_ProTooling = ["DevMode"]
-
 ref table dim_pokemon
 ref table dim_type
 ref table dim_ability
+ref table dim_move
 ref table dim_type_effectiveness
 ref table fct_pokemon_stats
+ref table fct_stat_long
 ref table fct_type_defense
 ref table fct_evolution
 ref table bridge_pokemon_type
 ref table bridge_pokemon_ability
-
+ref table bridge_pokemon_move
+ref table 'Opção Formas'
+ref table Comparar

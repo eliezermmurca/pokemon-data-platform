@@ -5,7 +5,10 @@
     "atributos_tipo",
     "lendarios",
     "tipos_combinacoes",
-    "rankings"
+    "rankings",
+    "pokedex",
+    "golpes",
+    "comparador"
   ],
-  "activePageName": "lendarios"
+  "activePageName": "visao_geral"
 }

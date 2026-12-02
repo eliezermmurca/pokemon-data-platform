@@ -1,0 +1,60 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
+  "name": "card_golpes",
+  "position": {
+    "x": 268,
+    "y": 20,
+    "z": 0,
+    "height": 100,
+    "width": 236,
+    "tabOrder": 0
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_move"
+                    }
+                  },
+                  "Property": "Qtd Golpes"
+                }
+              },
+              "queryRef": "dim_move.Qtd Golpes",
+              "nativeQueryRef": "Qtd Golpes"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Golpes'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,133 @@
+table dim_move
+	lineageTag: beaa2dc7-9749-546a-a2d7-fa510071227c
+
+	measure 'Qtd Golpes' = COUNTROWS(dim_move)
+		formatString: #,0
+		displayFolder: Golpes
+		lineageTag: 83ba63dc-bfe3-5b3c-9779-d9de7215155f
+
+	measure 'Poder Médio' = AVERAGE(dim_move[power])
+		formatString: 0.0
+		displayFolder: Golpes
+		lineageTag: a16dbbd4-b5a6-588c-b500-600d5d07710e
+
+	measure 'Precisão Média' = AVERAGE(dim_move[accuracy])
+		formatString: 0.0
+		displayFolder: Golpes
+		lineageTag: e275afef-8311-552d-bc91-8b011000345d
+
+	measure 'Cor do Tipo Golpe' = LOOKUPVALUE(dim_type[type_color], dim_type[type_name], SELECTEDVALUE(dim_move[type_name]))
+		displayFolder: Golpes
+		lineageTag: d16dbad5-cc1d-5982-9dfc-9b2d0f2b5ea3
+
+	column move_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 642b901a-ecc9-5b58-836c-ee7a71bc1895
+		summarizeBy: none
+		sourceColumn: move_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column move_name
+		dataType: string
+		lineageTag: 800b2e52-a30d-594e-9c8c-650977b93311
+		summarizeBy: none
+		sourceColumn: move_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column move_display
+		dataType: string
+		lineageTag: 0c65f0a1-ea49-5b2f-95bc-b8b88acb7181
+		summarizeBy: none
+		sourceColumn: move_display
+
+		annotation SummarizationSetBy = Automatic
+
+	column type_name
+		dataType: string
+		lineageTag: 0c1de47c-e82e-5665-8754-072bbc89ff81
+		summarizeBy: none
+		sourceColumn: type_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column damage_class
+		dataType: string
+		lineageTag: 265f22fc-2591-5149-8938-394f5cb6d7d4
+		summarizeBy: none
+		sourceColumn: damage_class
+
+		annotation SummarizationSetBy = Automatic
+
+	column damage_class_pt
+		dataType: string
+		lineageTag: a473a5fc-488b-5963-be03-369628e46a57
+		summarizeBy: none
+		sourceColumn: damage_class_pt
+
+		annotation SummarizationSetBy = Automatic
+
+	column power
+		dataType: int64
+		formatString: 0
+		lineageTag: d69dcfd8-b015-50e9-9dab-752e86dd2e9b
+		summarizeBy: none
+		sourceColumn: power
+
+		annotation SummarizationSetBy = Automatic
+
+	column accuracy
+		dataType: int64
+		formatString: 0
+		lineageTag: c1dbac33-f7ac-551f-826a-dc83a50b8d64
+		summarizeBy: none
+		sourceColumn: accuracy
+
+		annotation SummarizationSetBy = Automatic
+
+	column pp
+		dataType: int64
+		formatString: 0
+		lineageTag: 6706d4a6-58d1-58dc-be04-1f43466246e4
+		summarizeBy: none
+		sourceColumn: pp
+
+		annotation SummarizationSetBy = Automatic
+
+	column priority
+		dataType: int64
+		formatString: 0
+		lineageTag: 4be09aef-281e-5250-b71f-310f616b273a
+		summarizeBy: none
+		sourceColumn: priority
+
+		annotation SummarizationSetBy = Automatic
+
+	column generation_number
+		dataType: int64
+		formatString: 0
+		lineageTag: 01159883-e643-57b6-8175-6b9101d2ae45
+		summarizeBy: none
+		sourceColumn: generation_number
+
+		annotation SummarizationSetBy = Automatic
+
+	column short_effect
+		dataType: string
+		lineageTag: c0631256-2f0b-55ae-b458-18cd46140612
+		summarizeBy: none
+		sourceColumn: short_effect
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_move = m
+		mode: import
+		source =
+				let
+				    Fonte = Parquet.Document(File.Contents(PastaGold & "\dim_move.parquet"))
+				in
+				    Fonte
+
+	annotation PBI_ResultType = Table

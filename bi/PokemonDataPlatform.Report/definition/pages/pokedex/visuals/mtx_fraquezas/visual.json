@@ -1,0 +1,120 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
+  "name": "mtx_fraquezas",
+  "position": {
+    "x": 652,
+    "y": 596,
+    "z": 0,
+    "height": 600,
+    "width": 608,
+    "tabOrder": 0
+  },
+  "visual": {
+    "visualType": "pivotTable",
+    "query": {
+      "queryState": {
+        "Rows": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fct_type_defense"
+                    }
+                  },
+                  "Property": "attacking_type"
+                }
+              },
+              "queryRef": "fct_type_defense.attacking_type",
+              "nativeQueryRef": "attacking_type",
+              "displayName": "Tipo do ataque"
+            }
+          ]
+        },
+        "Columns": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_pokemon"
+                    }
+                  },
+                  "Property": "display_name"
+                }
+              },
+              "queryRef": "dim_pokemon.display_name",
+              "nativeQueryRef": "display_name",
+              "displayName": "Forma"
+            }
+          ]
+        },
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fct_type_defense"
+                    }
+                  },
+                  "Property": "Dano Recebido"
+                }
+              },
+              "queryRef": "fct_type_defense.Dano Recebido",
+              "nativeQueryRef": "Dano Recebido"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "objects": {
+      "subTotals": [
+        {
+          "properties": {
+            "rowSubtotals": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            },
+            "columnSubtotals": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Dano recebido por tipo de ataque (2x = fraqueza, 0.5x = resistência)'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

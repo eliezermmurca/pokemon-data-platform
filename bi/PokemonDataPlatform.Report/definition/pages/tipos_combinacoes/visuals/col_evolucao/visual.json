@@ -1,11 +1,11 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
   "name": "col_evolucao",
   "position": {
     "x": 960,
-    "y": 272,
+    "y": 344,
     "z": 0,
-    "height": 428,
+    "height": 356,
     "width": 300,
     "tabOrder": 0
   },
@@ -28,7 +28,6 @@
               },
               "queryRef": "fct_evolution.trigger",
               "nativeQueryRef": "trigger",
-              "active": true,
               "displayName": "Gatilho"
             }
           ]
@@ -53,6 +52,7 @@
         }
       }
     },
+    "drillFilterOtherVisuals": true,
     "visualContainerObjects": {
       "title": [
         {
@@ -74,7 +74,6 @@
           }
         }
       ]
-    },
-    "drillFilterOtherVisuals": true
+    }
   }
 }

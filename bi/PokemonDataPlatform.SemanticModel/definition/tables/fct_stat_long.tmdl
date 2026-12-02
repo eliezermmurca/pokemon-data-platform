@@ -1,0 +1,63 @@
+table fct_stat_long
+	lineageTag: 37ff57fa-2317-5578-9b99-310449ade4be
+
+	measure 'Valor Atributo' = SUM(fct_stat_long[base_stat])
+		formatString: #,0
+		displayFolder: Atributos
+		lineageTag: 3da8f56a-cf00-5ce2-befb-f00810b0eedd
+
+	measure 'Atributo A' = IF(HASONEVALUE(dim_pokemon[pokemon_id]), SUM(fct_stat_long[base_stat]))
+		formatString: #,0
+		displayFolder: Comparador
+		lineageTag: fae0d81c-e37d-5c10-aa3d-ac077539df5d
+
+	measure 'Atributo B' = VAR _b = SELECTEDVALUE(Comparar[pokemon_id_b]) RETURN IF(NOT ISBLANK(_b), CALCULATE(SUM(fct_stat_long[base_stat]), REMOVEFILTERS(dim_pokemon), dim_pokemon[pokemon_id] = _b))
+		formatString: #,0
+		displayFolder: Comparador
+		lineageTag: 5551e407-a947-5bac-b6f2-fc22bb72ab63
+
+	column pokemon_id
+		dataType: int64
+		formatString: 0
+		lineageTag: f8997ea5-b3bf-5eff-9b95-b9d25471bd5d
+		summarizeBy: none
+		sourceColumn: pokemon_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column stat_order
+		dataType: int64
+		formatString: 0
+		lineageTag: 93b3f3cb-2b6e-54d0-98b7-2ca24cc9b4a8
+		summarizeBy: none
+		sourceColumn: stat_order
+
+		annotation SummarizationSetBy = Automatic
+
+	column stat_label
+		dataType: string
+		lineageTag: 486a90c7-1ca2-564b-b09a-b5200b42a8a3
+		summarizeBy: none
+		sourceColumn: stat_label
+		sortByColumn: stat_order
+
+		annotation SummarizationSetBy = Automatic
+
+	column base_stat
+		dataType: int64
+		formatString: 0
+		lineageTag: 04b37a6c-a1a0-5eca-b363-b7c2d361d674
+		summarizeBy: sum
+		sourceColumn: base_stat
+
+		annotation SummarizationSetBy = Automatic
+
+	partition fct_stat_long = m
+		mode: import
+		source =
+				let
+				    Fonte = Parquet.Document(File.Contents(PastaGold & "\fct_stat_long.parquet"))
+				in
+				    Fonte
+
+	annotation PBI_ResultType = Table

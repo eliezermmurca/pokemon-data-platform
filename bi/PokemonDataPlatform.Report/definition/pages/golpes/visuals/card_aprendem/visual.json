@@ -1,0 +1,60 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
+  "name": "card_aprendem",
+  "position": {
+    "x": 1012,
+    "y": 20,
+    "z": 0,
+    "height": 100,
+    "width": 236,
+    "tabOrder": 0
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "bridge_pokemon_move"
+                    }
+                  },
+                  "Property": "Qtd Pokémon que Aprendem"
+                }
+              },
+              "queryRef": "bridge_pokemon_move.Qtd Pokémon que Aprendem",
+              "nativeQueryRef": "Qtd Pokémon que Aprendem"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Pokémon que aprendem'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

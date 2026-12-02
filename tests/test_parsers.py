@@ -25,12 +25,32 @@ def test_parse_pokemon_flattens_lists_with_parent_id():
         "types": [{"slot": 1, "type": _ref("grass")}, {"slot": 2, "type": _ref("poison")}],
         "stats": [{"stat": _ref("hp"), "base_stat": 45, "effort": 0}],
         "abilities": [{"ability": _ref("overgrow"), "is_hidden": False, "slot": 1}],
-        "moves": [{"huge": "list"}],
+        "moves": [
+            {
+                "move": _ref("tackle", "https://pokeapi.co/api/v2/move/33/"),
+                "version_group_details": [
+                    {
+                        "move_learn_method": _ref("level-up"),
+                        "level_learned_at": 1,
+                        "version_group": _ref("sv", "https://pokeapi.co/api/v2/version-group/25/"),
+                    }
+                ],
+            }
+        ],
     }
     row = parse_pokemon(data)
 
     assert row["species_id"] == 1
-    assert "moves" not in row
+    assert row["moves"] == [
+        {
+            "pokemon_id": 1,
+            "move_id": 33,
+            "move_name": "tackle",
+            "learn_method": "level-up",
+            "level_learned_at": 1,
+            "version_group": "sv",
+        }
+    ]
     assert row["types"] == [
         {"pokemon_id": 1, "slot": 1, "type_name": "grass"},
         {"pokemon_id": 1, "slot": 2, "type_name": "poison"},

@@ -1,0 +1,117 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
+  "name": "bar_stats",
+  "position": {
+    "x": 652,
+    "y": 254,
+    "z": 0,
+    "height": 330,
+    "width": 608,
+    "tabOrder": 0
+  },
+  "visual": {
+    "visualType": "clusteredBarChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fct_stat_long"
+                    }
+                  },
+                  "Property": "stat_label"
+                }
+              },
+              "queryRef": "fct_stat_long.stat_label",
+              "nativeQueryRef": "stat_label",
+              "displayName": "Atributo"
+            }
+          ]
+        },
+        "Series": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_pokemon"
+                    }
+                  },
+                  "Property": "display_name"
+                }
+              },
+              "queryRef": "dim_pokemon.display_name",
+              "nativeQueryRef": "display_name",
+              "displayName": "Forma"
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fct_stat_long"
+                    }
+                  },
+                  "Property": "Valor Atributo"
+                }
+              },
+              "queryRef": "fct_stat_long.Valor Atributo",
+              "nativeQueryRef": "Valor Atributo",
+              "displayName": "Valor"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "fct_stat_long"
+                  }
+                },
+                "Property": "stat_label"
+              }
+            },
+            "direction": "Ascending"
+          }
+        ],
+        "isDefaultSort": true
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Atributos base por forma'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

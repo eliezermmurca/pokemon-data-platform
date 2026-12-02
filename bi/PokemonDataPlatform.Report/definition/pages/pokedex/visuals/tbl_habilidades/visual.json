@@ -1,0 +1,121 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
+  "name": "tbl_habilidades",
+  "position": {
+    "x": 20,
+    "y": 596,
+    "z": 0,
+    "height": 290,
+    "width": 620,
+    "tabOrder": 0
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_pokemon"
+                    }
+                  },
+                  "Property": "display_name"
+                }
+              },
+              "queryRef": "dim_pokemon.display_name",
+              "nativeQueryRef": "display_name",
+              "displayName": "Forma"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_ability"
+                    }
+                  },
+                  "Property": "ability_display"
+                }
+              },
+              "queryRef": "dim_ability.ability_display",
+              "nativeQueryRef": "ability_display",
+              "displayName": "Habilidade"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "bridge_pokemon_ability"
+                    }
+                  },
+                  "Property": "hidden_label"
+                }
+              },
+              "queryRef": "bridge_pokemon_ability.hidden_label",
+              "nativeQueryRef": "hidden_label",
+              "displayName": "Tipo"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_ability"
+                    }
+                  },
+                  "Property": "short_effect"
+                }
+              },
+              "queryRef": "dim_ability.short_effect",
+              "nativeQueryRef": "short_effect",
+              "displayName": "Efeito"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "objects": {
+      "total": [
+        {
+          "properties": {
+            "totals": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Habilidades'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

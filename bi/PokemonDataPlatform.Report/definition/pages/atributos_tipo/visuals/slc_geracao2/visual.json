@@ -1,11 +1,11 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
   "name": "slc_geracao2",
   "position": {
     "x": 20,
-    "y": 20,
+    "y": 142,
     "z": 0,
-    "height": 330,
+    "height": 300,
     "width": 236,
     "tabOrder": 0
   },
@@ -28,13 +28,13 @@
               },
               "queryRef": "dim_pokemon.generation_number",
               "nativeQueryRef": "generation_number",
-              "active": true,
               "displayName": "Geração"
             }
           ]
         }
       }
     },
+    "drillFilterOtherVisuals": true,
     "visualContainerObjects": {
       "title": [
         {
@@ -56,7 +56,6 @@
           }
         }
       ]
-    },
-    "drillFilterOtherVisuals": true
+    }
   }
 }

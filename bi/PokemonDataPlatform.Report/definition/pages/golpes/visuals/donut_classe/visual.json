@@ -1,0 +1,79 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
+  "name": "donut_classe",
+  "position": {
+    "x": 900,
+    "y": 132,
+    "z": 0,
+    "height": 260,
+    "width": 360,
+    "tabOrder": 0
+  },
+  "visual": {
+    "visualType": "donutChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_move"
+                    }
+                  },
+                  "Property": "damage_class_pt"
+                }
+              },
+              "queryRef": "dim_move.damage_class_pt",
+              "nativeQueryRef": "damage_class_pt",
+              "displayName": "Classe"
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_move"
+                    }
+                  },
+                  "Property": "Qtd Golpes"
+                }
+              },
+              "queryRef": "dim_move.Qtd Golpes",
+              "nativeQueryRef": "Qtd Golpes"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Golpes por classe'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

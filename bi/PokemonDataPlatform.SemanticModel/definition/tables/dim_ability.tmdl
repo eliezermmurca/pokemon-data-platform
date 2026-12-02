@@ -18,6 +18,14 @@ table dim_ability
 
 		annotation SummarizationSetBy = Automatic
 
+	column ability_display
+		dataType: string
+		lineageTag: 2947c441-89da-56d4-83e6-80e6c9b46308
+		summarizeBy: none
+		sourceColumn: ability_display
+
+		annotation SummarizationSetBy = Automatic
+
 	column generation_number
 		dataType: int64
 		formatString: 0
@@ -52,4 +60,3 @@ table dim_ability
 				    Fonte
 
 	annotation PBI_ResultType = Table
-

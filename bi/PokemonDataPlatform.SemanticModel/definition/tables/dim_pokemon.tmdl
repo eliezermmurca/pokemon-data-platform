@@ -1,7 +1,7 @@
 table dim_pokemon
 	lineageTag: b345f87a-8541-597a-bbff-ecba5c5b69f2
 
-	measure 'Qtd Pokémon' = CALCULATE(COUNTROWS(dim_pokemon), dim_pokemon[is_default] = TRUE())
+	measure 'Qtd Pokémon' = VAR _alt = [Incluir Alternativas] RETURN CALCULATE(COUNTROWS(dim_pokemon), KEEPFILTERS(FILTER(ALL(dim_pokemon[is_default]), _alt || dim_pokemon[is_default])))
 		formatString: #,0
 		displayFolder: Contagens
 		lineageTag: 2bb9dc52-751f-5481-a748-7e19bc57a77e
@@ -31,6 +31,50 @@ table dim_pokemon
 		displayFolder: Contagens
 		lineageTag: 062e8892-c4e1-5c54-b335-4ddbbcbe15a3
 
+	measure 'Qtd Formas' = COUNTROWS(dim_pokemon)
+		formatString: #,0
+		displayFolder: Pokédex
+		lineageTag: c9101d25-825c-5681-87d6-5cdb2dbfc205
+
+	measure 'Nº Pokédex' = CALCULATE(MIN(dim_pokemon[species_id]), dim_pokemon[is_default] = TRUE())
+		formatString: 0
+		displayFolder: Pokédex
+		lineageTag: 31f2818d-95bd-5318-9193-6b1e1f0a720a
+
+	measure 'Gênero' = CALCULATE(SELECTEDVALUE(dim_pokemon[genus]), dim_pokemon[is_default] = TRUE())
+		displayFolder: Pokédex
+		lineageTag: 1f8b5469-200d-541c-9dd7-fe339792aac4
+
+	measure 'Descrição' = CALCULATE(SELECTEDVALUE(dim_pokemon[flavor_text]), dim_pokemon[is_default] = TRUE())
+		displayFolder: Pokédex
+		lineageTag: 38a68fd0-6f57-5808-ae73-90ad236a556d
+
+	measure 'Linha Evolutiva' = CALCULATE(SELECTEDVALUE(dim_pokemon[evolution_path]), dim_pokemon[is_default] = TRUE())
+		displayFolder: Pokédex
+		lineageTag: d52a9d76-0ef1-519d-9cb1-c1776b412e89
+
+	measure 'Região' = CALCULATE(SELECTEDVALUE(dim_pokemon[region]), dim_pokemon[is_default] = TRUE())
+		displayFolder: Pokédex
+		lineageTag: fd00bce2-1ac8-5af2-8127-be383170b6fc
+
+	measure 'Geração' = CALCULATE(MIN(dim_pokemon[generation_number]), dim_pokemon[is_default] = TRUE())
+		formatString: 0
+		displayFolder: Pokédex
+		lineageTag: 9548fa29-5b7e-5a81-9087-eb04f59b40ca
+
+	measure Categoria = CALCULATE(SELECTEDVALUE(dim_pokemon[category]), dim_pokemon[is_default] = TRUE())
+		displayFolder: Pokédex
+		lineageTag: 5089ca40-823d-5199-a383-e044338944b2
+
+	measure 'Taxa de Captura' = CALCULATE(MIN(dim_pokemon[capture_rate]), dim_pokemon[is_default] = TRUE())
+		formatString: 0
+		displayFolder: Pokédex
+		lineageTag: a18e6cad-8542-5fab-9643-5696eb209159
+
+	measure 'Habitat da Espécie' = CALCULATE(SELECTEDVALUE(dim_pokemon[habitat]), dim_pokemon[is_default] = TRUE())
+		displayFolder: Pokédex
+		lineageTag: 054ae6f1-fd8d-5a6c-ab69-69fc4e953f19
+
 	column pokemon_id
 		dataType: int64
 		formatString: 0
@@ -48,11 +92,27 @@ table dim_pokemon
 
 		annotation SummarizationSetBy = Automatic
 
+	column display_name
+		dataType: string
+		lineageTag: 3f7cdd34-1d46-5ca8-9f98-df6ddbb9d872
+		summarizeBy: none
+		sourceColumn: display_name
+
+		annotation SummarizationSetBy = Automatic
+
 	column is_default
 		dataType: boolean
 		lineageTag: 7c7dfbc5-20a3-5bf3-a999-33bd6a1f8253
 		summarizeBy: none
 		sourceColumn: is_default
+
+		annotation SummarizationSetBy = Automatic
+
+	column form_label
+		dataType: string
+		lineageTag: 8f3ff1d2-9bb7-511a-90a0-ba1e542a4e13
+		summarizeBy: none
+		sourceColumn: form_label
 
 		annotation SummarizationSetBy = Automatic
 
@@ -70,6 +130,30 @@ table dim_pokemon
 		lineageTag: 22793197-4611-5b21-b606-54c06cc487d3
 		summarizeBy: none
 		sourceColumn: species_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column species_display
+		dataType: string
+		lineageTag: 8b319e52-3127-55d7-8d42-127233d66871
+		summarizeBy: none
+		sourceColumn: species_display
+
+		annotation SummarizationSetBy = Automatic
+
+	column genus
+		dataType: string
+		lineageTag: b016a0dc-5bca-5edb-8e5f-818fe9aeedea
+		summarizeBy: none
+		sourceColumn: genus
+
+		annotation SummarizationSetBy = Automatic
+
+	column flavor_text
+		dataType: string
+		lineageTag: 3b134c0a-c216-5b7e-bbbe-1af4f3f87000
+		summarizeBy: none
+		sourceColumn: flavor_text
 
 		annotation SummarizationSetBy = Automatic
 
@@ -206,12 +290,29 @@ table dim_pokemon
 
 		annotation SummarizationSetBy = Automatic
 
+	column evolution_chain_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 81e7a85d-58ac-5fca-b378-21ef92587020
+		summarizeBy: none
+		sourceColumn: evolution_chain_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column evolution_path
+		dataType: string
+		lineageTag: 01566080-c054-578e-9d4a-eb6637f5b9b8
+		summarizeBy: none
+		sourceColumn: evolution_path
+
+		annotation SummarizationSetBy = Automatic
+
 	column sprite_url
 		dataType: string
 		lineageTag: 1c7547dc-23d9-55e9-b307-1717169e1332
-		dataCategory: ImageUrl
 		summarizeBy: none
 		sourceColumn: sprite_url
+		dataCategory: ImageUrl
 
 		annotation SummarizationSetBy = Automatic
 
@@ -224,4 +325,3 @@ table dim_pokemon
 				    Fonte
 
 	annotation PBI_ResultType = Table
-
