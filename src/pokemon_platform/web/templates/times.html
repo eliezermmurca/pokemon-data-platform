@@ -132,8 +132,9 @@ async function renderEditor() {
           `<option value="${h.ability_id}" ${h.ability_id === s.ability ? "selected" : ""} title="${esc(h.short_effect || "")}">${esc(h.ability_display)}${h.hidden_label === "Oculta" ? " (oculta)" : ""}</option>`).join("")}</select></label>
         <label>Natureza <select id="eNat">${NAT.map(n => `<option value="${n.nature_id}" ${n.nature_id === s.nature ? "selected" : ""}>${esc(n.nature_display)}${n.is_neutral ? " (neutra)" : ` (+${n.aumenta} / −${n.diminui})`}</option>`).join("")}</select></label>
         <label class="wide">Item <input id="eItem" list="lItem" type="search" value="${esc(item(s)?.n || "")}" placeholder="nenhum"></label>
-        <datalist id="lItem">${ITEMS.map(i => `<option value="${esc(i.n)}">`).join("")}</datalist>
+        <datalist id="lItem">${ITEMS.map(i => `<option value="${esc(i.n)}" label="${esc(i.c || "")}">`).join("")}</datalist>
         <p class="muted small wide" id="eAbInfo"></p>
+        <p class="muted small wide" id="eItemInfo"></p>
       </div>
     </div>
     <h3>Golpes <span class="muted small">(${moves.length} que esta forma aprende)</span></h3>
@@ -188,7 +189,7 @@ function bindSheet(d) {
   eNat.onchange = () => { s.nature = +eNat.value; changed(); };
   eItem.oninput = () => {
     const it = ITEMS.find(i => norm(i.n) === norm(eItem.value.trim()));
-    if (it || !eItem.value.trim()) { s.item = it ? it.id : null; save(); renderSlots(); }
+    if (it || !eItem.value.trim()) { s.item = it ? it.id : null; save(); renderSlots(); abInfo(d); }
   };
   editor.querySelectorAll(".eMove").forEach(inp => inp.addEventListener("change", () => {
     const m = uniqMoves(d).find(x => norm(x.move_display) === norm(inp.value.trim()));
@@ -205,6 +206,8 @@ function bindSheet(d) {
 function abInfo(d) {
   const h = d.habilidades.find(x => x.ability_id === team().slots[sel].ability);
   eAbInfo.textContent = h ? `${h.ability_display}: ${h.short_effect || ""}` : "";
+  const it = item(team().slots[sel]);
+  eItemInfo.textContent = it ? `${it.n} (${it.c || "item"}): ${it.e || ""}` : "";
 }
 
 function renderStats() {

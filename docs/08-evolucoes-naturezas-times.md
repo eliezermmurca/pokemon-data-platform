@@ -71,7 +71,7 @@ Conferido com o Garchomp no nível 50 (31 de IV, 0 de EV, natureza Jolly): HP 18
 
 ### 3.3 Montador de times (`templates/times.html`)
 
-- **Catálogo:** `GET /api/times/catalogo` traz os Pokémon com formas, as naturezas e os 224 itens que podem ser segurados (atributo `holdable`). Habilidades, golpes e atributos de cada Pokémon vêm de `/api/pokemon/{id}` quando ele entra no time e ficam em cache.
+- **Catálogo:** `GET /api/times/catalogo` traz os Pokémon com formas, as naturezas e os itens que podem ser segurados (coluna `is_holdable` da `gold.dim_item`). O atributo `holdable` da PokéAPI está incompleto: mega pedras, Z-Crystals, Assault Vest, Heavy-Duty Boots e outros itens novos vêm sem ele. Por isso `11_items.sql` também considera seguráveis as categorias de itens de batalha (`held-items`, `mega-stones`, `z-crystals`, `choice`, `plates`, `memories`...). Habilidades, golpes e atributos de cada Pokémon vêm de `/api/pokemon/{id}` quando ele entra no time e ficam em cache.
 - **Onde fica salvo:** `localStorage` do navegador (chave `pdp.times.v1`). Isso permite vários times, duplicar e excluir sem servidor nem login.
 - **Compartilhar:** "Copiar link" coloca o time em JSON codificado em base64 no `#t=` da URL. Quem abre recebe uma cópia do time.
 - **Trocar de forma:** mantém natureza, nível, IVs, EVs e item. Troca a habilidade se a nova forma não a tiver e apaga os golpes que a forma não aprende.

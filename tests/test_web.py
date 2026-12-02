@@ -46,7 +46,8 @@ GOLD_SQL = {
     "dim_item": """select 1 as item_id, 'Charcoal' as item_display, 'Type enhancement' as
                    category_display, 'Diversos' as pocket_pt, 30 as fling_power,
                    'Boosts fire.' as short_effect, null as flavor_text, 'https://x/c.png' as
-                   sprite_url, 'holdable' as attributes, 1 as held_by_count""",
+                   sprite_url, 'holdable' as attributes, 1 as held_by_count,
+                   true as is_holdable""",
     "fct_pokemon_stats": """select * from (values
           (6, 78, 84, 78, 109, 85, 100, 534, 293, 241, 2, 6, 1),
           (10034, 78, 130, 111, 130, 85, 100, 634, 360, 274, 4, 7, 1),

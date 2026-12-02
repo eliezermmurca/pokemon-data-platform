@@ -593,7 +593,8 @@ class Repository:
                from dim_pokemon p order by p.species_id, p.is_default desc, p.pokemon_id"""
         )
         items = self._rows(
-            """select item_id as id, item_display as n, sprite_url as s, short_effect as e
-               from dim_item where attributes like '%holdable%' order by item_display"""
+            """select item_id as id, item_display as n, sprite_url as s, short_effect as e,
+                      category_display as c
+               from dim_item where is_holdable order by item_display"""
         )
         return {"pokemon": pokemon, "naturezas": self.natures(), "itens": items}
