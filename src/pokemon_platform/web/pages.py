@@ -140,3 +140,27 @@ def comparar(request: Request, ids: str | None = None):
     return render(
         request, "comparar.html", data=r.compare(escolhidos), opcoes=r.pokemon_options()
     )
+
+
+@router.get("/naturezas")
+def naturezas(request: Request):
+    return render(request, "naturezas.html", naturezas=repo(request).natures())
+
+
+@router.get("/evolucoes")
+def evolucoes(request: Request):
+    r = repo(request)
+    return render(request, "evolucoes.html", nos=r.evolution_nodes(), cadeias=r.evolution_chains())
+
+
+@router.get("/evolucao/{chain_id}")
+def evolucao(request: Request, chain_id: int):
+    nodes = repo(request).evolution_nodes(chain_id)
+    if not nodes:
+        raise HTTPException(404, "Cadeia de evolução não encontrada")
+    return render(request, "evolucao.html", nos=nodes, cadeia=chain_id)
+
+
+@router.get("/times")
+def times(request: Request):
+    return render(request, "times.html", catalogo=repo(request).team_catalog())

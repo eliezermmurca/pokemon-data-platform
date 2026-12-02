@@ -11,6 +11,8 @@ Por que Polars aqui (e não SQL)?
   então podem ser testadas com dados de exemplo.
 """
 
+import json
+
 import duckdb
 import polars as pl
 
@@ -192,7 +194,12 @@ def build_generation(generation: pl.DataFrame) -> pl.DataFrame:
 
 
 def build_evolution(evolution: pl.DataFrame) -> pl.DataFrame:
-    return evolution.sort("chain_id", "stage")
+    """Evoluções "de -> para" com a condição em português (ver describe_evolution)."""
+    if "details_json" not in evolution.columns:  # bronze antiga, antes desta coluna existir
+        evolution = evolution.with_columns(details_json=pl.lit(None, pl.Utf8))
+    return evolution.with_columns(
+        condition_pt=pl.col("details_json").map_elements(describe_evolution, return_dtype=pl.Utf8)
+    ).sort("chain_id", "stage")
 
 
 # Classe de dano e método de aprendizado em português, para telas e relatórios.
@@ -350,6 +357,184 @@ def build_items(items: pl.DataFrame, categories: pl.DataFrame) -> pl.DataFrame:
     )
 
 
+
+# ---------------------------------------------------------------- naturezas, jogos e encontros
+
+STAT_PT = {
+    "hp": "HP", "attack": "Ataque", "defense": "Defesa", "special-attack": "Atq. Esp.",
+    "special-defense": "Def. Esp.", "speed": "Velocidade",
+}
+FLAVOR_PT = {"spicy": "Picante", "dry": "Seco", "sweet": "Doce", "bitter": "Amargo", "sour": "Azedo"}
+
+
+def build_natures(nature: pl.DataFrame) -> pl.DataFrame:
+    """Naturezas: +10% em um atributo e -10% em outro. As 5 "neutras" não alteram nada
+    (a API traz o mesmo atributo nos dois lados ou nenhum)."""
+    neutral = pl.col("increased_stat").is_null() | (pl.col("increased_stat") == pl.col("decreased_stat"))
+    pt = {"default": None, "return_dtype": pl.Utf8}
+    return nature.select(
+        pl.col("id").alias("nature_id"),
+        pl.col("name").alias("nature_name"),
+        display_name("name").alias("nature_display"),
+        pl.when(neutral).then(None).otherwise(pl.col("increased_stat")).alias("increased_stat"),
+        pl.when(neutral).then(None).otherwise(pl.col("decreased_stat")).alias("decreased_stat"),
+        pl.when(neutral).then(None).otherwise(pl.col("increased_stat").replace_strict(STAT_PT, **pt))
+        .alias("aumenta"),
+        pl.when(neutral).then(None).otherwise(pl.col("decreased_stat").replace_strict(STAT_PT, **pt))
+        .alias("diminui"),
+        neutral.alias("is_neutral"),
+        pl.col("likes_flavor").replace_strict(FLAVOR_PT, **pt).alias("sabor_favorito"),
+        pl.col("hates_flavor").replace_strict(FLAVOR_PT, **pt).alias("sabor_odiado"),
+    ).sort("nature_id")
+
+
+def build_versions(version: pl.DataFrame, version_groups: pl.DataFrame) -> pl.DataFrame:
+    """Jogo -> grupo de versões -> geração (red -> red-blue -> 1)."""
+    vg = version_groups.select(
+        pl.col("name").alias("version_group"),
+        pl.col("order").alias("version_group_order"),
+        generation_number("generation").alias("generation_number"),
+    )
+    return (
+        version.rename({"id": "version_id", "name": "version"})
+        .join(vg, on="version_group", how="left")
+        .with_columns(version_display=display_name("version"))
+        .sort("version_group_order", "version_id")
+    )
+
+
+ENCOUNTER_METHOD_PT = {
+    "walk": "Andando (grama/caverna)", "surf": "Surfando", "old-rod": "Vara Velha",
+    "good-rod": "Vara Boa", "super-rod": "Super Vara", "rock-smash": "Quebrando pedras",
+    "headbutt": "Cabeçada em árvores", "gift": "Presente", "gift-egg": "Ovo de presente",
+    "only-one": "Encontro único", "pokeflute": "Poké Flauta", "squirt-bottle": "Regador",
+    "wailmer-pail": "Regador (Wailmer)", "seaweed": "Algas (mergulho)", "dark-grass": "Grama escura",
+    "grass-spots": "Grama balançando", "cave-spots": "Poeira em caverna", "bridge-spots": "Sombra na ponte",
+    "super-rod-spots": "Super Vara (ondulação)", "surf-spots": "Surfando (ondulação)",
+    "yellow-flowers": "Flores amarelas", "purple-flowers": "Flores roxas", "red-flowers": "Flores vermelhas",
+    "rough-terrain": "Terreno acidentado", "devon-scope": "Devon Scope", "island-scan": "Island Scan",
+    "roaming-grass": "Errante (grama)", "roaming-water": "Errante (água)",
+}
+
+
+def build_encounters(encounter: pl.DataFrame, versions: pl.DataFrame) -> pl.DataFrame:
+    """Onde cada Pokémon aparece: área (nome legível), jogo, geração e método em português."""
+    area = pl.col("location_area").str.replace(r"-area$", "")
+    return (
+        encounter.join(
+            versions.select("version", "version_display", "version_group", "version_group_order",
+                            "generation_number"),
+            on="version", how="left",
+        )
+        .with_columns(
+            location_display=area.str.replace_all("-", " ").str.to_titlecase(),
+            method_pt=pl.col("method").replace_strict(ENCOUNTER_METHOD_PT, default=None, return_dtype=pl.Utf8)
+            .fill_null(pl.col("method").str.replace_all("-", " ").str.to_titlecase()),
+        )
+        .sort("pokemon_id", "version_group_order", "version", "location_area", "method")
+    )
+
+
+# ---------------------------------------------------------------- condições de evolução
+
+TRIGGER_PT = {
+    "trade": "Troca", "shed": "Sobra espaço no time e Poké Bola na mochila (Shedinja)",
+    "spin": "Girar o personagem segurando um doce", "tower-of-darkness": "Torre da Escuridão",
+    "tower-of-waters": "Torre das Águas", "three-critical-hits": "3 acertos críticos em uma batalha",
+    "take-damage": "Sofrer dano e passar sob o arco de pedra", "agile-style-move": "Usar golpe em estilo ágil",
+    "strong-style-move": "Usar golpe em estilo forte", "recoil-damage": "Sofrer dano de recuo",
+    "use-move": "Usar um golpe", "three-defeated-bisharp": "Derrotar 3 Bisharp líderes",
+    "gimmighoul-coins": "Juntar 999 moedas de Gimmighoul", "other": "Condição especial",
+}
+TIME_PT = {"day": "de dia", "night": "à noite", "dusk": "ao entardecer", "full-moon": "na lua cheia"}
+TYPE_NAME_PT = {
+    "normal": "Normal", "fire": "Fogo", "water": "Água", "grass": "Planta", "electric": "Elétrico",
+    "ice": "Gelo", "fighting": "Lutador", "poison": "Venenoso", "ground": "Terrestre", "flying": "Voador",
+    "psychic": "Psíquico", "bug": "Inseto", "rock": "Pedra", "ghost": "Fantasma", "dragon": "Dragão",
+    "dark": "Sombrio", "steel": "Aço", "fairy": "Fada",
+}
+
+
+def _title(name: str) -> str:
+    return name.replace("-", " ").title()
+
+
+def describe_evolution_detail(d: dict) -> str:
+    """Uma condição da API em português. Ex.: {"trigger": "level-up", "min_level": 16} ->
+    "Nível 16"; {"trigger": "use-item", "item": "thunder-stone"} -> "Usar Thunder Stone"."""
+    trigger = d.get("trigger")
+    if trigger == "level-up":
+        main = f"Nível {d['min_level']}" if d.get("min_level") else "Subir de nível"
+    elif trigger == "use-item":
+        main = f"Usar {_title(d['item'])}" if d.get("item") else "Usar item"
+    elif trigger == "use-move" and d.get("used_move"):
+        times = f" {d['min_move_count']}x" if d.get("min_move_count") else ""
+        main = f"Usar {_title(d['used_move'])}{times}"
+        d = {k: v for k, v in d.items() if k not in ("used_move", "min_move_count")}
+    elif trigger:
+        main = TRIGGER_PT.get(trigger, _title(trigger))
+    else:
+        return "Condição não informada"
+    extras = []
+    if d.get("held_item"):
+        extras.append(f"segurando {_title(d['held_item'])}")
+    if d.get("known_move"):
+        extras.append(f"sabendo {_title(d['known_move'])}")
+    if d.get("known_move_type"):
+        extras.append(f"sabendo golpe do tipo {TYPE_NAME_PT.get(d['known_move_type'], d['known_move_type'])}")
+    if d.get("used_move"):
+        times = f" {d['min_move_count']}x" if d.get("min_move_count") else ""
+        extras.append(f"usando {_title(d['used_move'])}{times}")
+    if d.get("min_happiness"):
+        extras.append(f"amizade ≥ {d['min_happiness']}")
+    if d.get("min_affection"):
+        extras.append(f"afeição ≥ {d['min_affection']}")
+    if d.get("min_beauty"):
+        extras.append(f"beleza ≥ {d['min_beauty']}")
+    if d.get("time_of_day") in TIME_PT:
+        extras.append(TIME_PT[d["time_of_day"]])
+    if d.get("gender") in (1, 2):
+        extras.append("só fêmea" if d["gender"] == 1 else "só macho")
+    if d.get("location"):
+        extras.append(f"em {_title(d['location'])}")
+    elif d.get("near_special_rock"):
+        extras.append("perto da rocha especial")
+    if d.get("needs_overworld_rain"):
+        extras.append("com chuva no mapa")
+    if d.get("party_species"):
+        extras.append(f"com {_title(d['party_species'])} no time")
+    if d.get("party_type"):
+        extras.append(f"com Pokémon do tipo {TYPE_NAME_PT.get(d['party_type'], d['party_type'])} no time")
+    if d.get("trade_species"):
+        extras.append(f"trocado por {_title(d['trade_species'])}")
+    if "relative_physical_stats" in d:
+        extras.append({1: "Ataque > Defesa", -1: "Ataque < Defesa", 0: "Ataque = Defesa"}
+                      .get(d["relative_physical_stats"], ""))
+    if d.get("turn_upside_down"):
+        extras.append("com o console de cabeça para baixo")
+    if d.get("min_steps"):
+        extras.append(f"após andar {d['min_steps']} passos")
+    if d.get("min_damage_taken"):
+        extras.append(f"após sofrer {d['min_damage_taken']} de dano")
+    if d.get("needs_multiplayer"):
+        extras.append("no modo multijogador")
+    if d.get("region"):
+        extras.append(f"na região {_title(d['region'])}")
+    return ", ".join([main, *[e for e in extras if e]])
+
+
+def describe_evolution(details_json: str | None) -> str | None:
+    """Junta as condições de todos os jogos, sem repetir: "Nível 16" ou
+    "Usar Leaf Stone · ou · Subir de nível, em Eterna Forest"."""
+    if not details_json:
+        return None
+    details = json.loads(details_json)
+    if not details:
+        return None
+    texts = list(dict.fromkeys(describe_evolution_detail(d) for d in details))
+    return " · ou · ".join(texts)
+
+
 # ---------------------------------------------------------------- orquestração
 
 
@@ -360,6 +545,7 @@ def run_silver(con: duckdb.DuckDBPyConnection) -> dict[str, int]:
     pokemon_types = build_pokemon_types(read_bronze(con, "pokemon__types"))
     types = build_types(read_bronze(con, "type"), pokemon_types)
     moves = build_move_meta(build_moves(read_bronze(con, "move"), types))
+    versions = build_versions(read_bronze(con, "version"), read_bronze(con, "version_group"))
 
     tables = {
         "pokemon": build_pokemon(
@@ -383,6 +569,9 @@ def run_silver(con: duckdb.DuckDBPyConnection) -> dict[str, int]:
         "item": build_items(read_bronze(con, "item"), read_bronze(con, "item_category")),
         "item_attribute": read_bronze(con, "item__attributes"),
         "pokemon_held_item": read_bronze(con, "item__held_by").unique().sort("item_id", "pokemon_id"),
+        "nature": build_natures(read_bronze(con, "nature")),
+        "version": versions,
+        "encounter": build_encounters(read_bronze(con, "encounter"), versions),
     }
     for name, df in tables.items():
         write_table(con, SILVER_SCHEMA, name, df)

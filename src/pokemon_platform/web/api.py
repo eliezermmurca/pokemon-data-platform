@@ -142,3 +142,36 @@ def comparar(
     if not data:
         raise HTTPException(404, "Nenhum Pokémon encontrado")
     return data
+
+
+@router.get("/naturezas", summary="Naturezas e o atributo que cada uma aumenta/reduz")
+def naturezas(request: Request):
+    return repo(request).natures()
+
+
+@router.get("/jogos", summary="Jogos (versões) com geração, na ordem de lançamento")
+def jogos(request: Request):
+    return repo(request).versions()
+
+
+@router.get("/pokemon/{pokemon_id}/encontros", summary="Onde o Pokémon aparece em cada jogo")
+def encontros(request: Request, pokemon_id: int):
+    return repo(request).encounters(pokemon_id)
+
+
+@router.get("/evolucoes", summary="Resumo das cadeias de evolução")
+def evolucoes(request: Request):
+    return repo(request).evolution_chains()
+
+
+@router.get("/evolucoes/{chain_id}", summary="Nós de uma cadeia de evolução com condições")
+def evolucao(request: Request, chain_id: int):
+    nodes = repo(request).evolution_nodes(chain_id)
+    if not nodes:
+        raise HTTPException(404, f"Cadeia {chain_id} não encontrada")
+    return nodes
+
+
+@router.get("/times/catalogo", summary="Pokémon, naturezas e itens para o montador de times")
+def catalogo_times(request: Request):
+    return repo(request).team_catalog()

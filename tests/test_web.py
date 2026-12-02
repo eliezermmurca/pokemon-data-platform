@@ -13,17 +13,17 @@ GOLD_SQL = {
         select * from (values
           (6, 6, 'Charizard', 'Padrão', 'https://x/6.png', 'fire', 'flying', 1, 1, 'kanto',
            false, 'Comum', true, false, 'Flame Pokémon', 'Spits fire.', 'kanto', 1.7, 90.5, 45,
-           'mountain', 'Charmander → Charmeleon → Charizard'),
+           'mountain', 'Charmander → Charmeleon → Charizard', 'charizard', 2),
           (10034, 6, 'Charizard Mega X', 'Alternativa', 'https://x/10034.png', 'fire', 'dragon',
            1, 6, 'kalos', true, 'Comum', false, false, 'Flame Pokémon', 'Spits fire.', 'kanto',
-           1.7, 110.5, 45, 'mountain', 'Charmander → Charmeleon → Charizard'),
+           1.7, 110.5, 45, 'mountain', 'Charmander → Charmeleon → Charizard', 'charizard', 2),
           (9, 9, 'Blastoise', 'Padrão', 'https://x/9.png', 'water', null, 1, 1, 'kanto', false,
            'Comum', true, true, 'Shellfish Pokémon', 'Water cannons.', 'kanto', 1.6, 85.5, 45,
-           'waters-edge', 'Squirtle → Wartortle → Blastoise')
+           'waters-edge', 'Squirtle → Wartortle → Blastoise', 'blastoise', 3)
         ) t(pokemon_id, species_id, display_name, form_label, sprite_url, primary_type,
             secondary_type, generation_number, form_generation, form_region, is_mega, category,
             is_default, is_single_type, genus, flavor_text, region, height_m, weight_kg,
-            capture_rate, habitat, evolution_path)""",
+            capture_rate, habitat, evolution_path, species_name, evolution_chain_id)""",
     "dim_type": """select * from (values (1, 'fire', '#EE8130'), (2, 'flying', '#A98FF3'),
                      (3, 'dragon', '#6F35FC'), (4, 'water', '#6390F0'))
                    t(type_id, type_name, type_color)""",
@@ -67,6 +67,25 @@ GOLD_SQL = {
           (6, 5, 'machine', 'TM/TR', null), (9, 55, 'level-up', 'Por nível', 1))
         t(pokemon_id, move_id, learn_method, learn_method_pt, level_learned_at)""",
     "bridge_pokemon_item": "select 6 as pokemon_id, 1 as item_id",
+    # Cadeia 2 simplificada: Charizard (base) -> Blastoise (só para testar a árvore)
+    "fct_evolution": """select * from (values
+          (2, 1, null, 'charizard', null, null, null),
+          (2, 2, 'charizard', 'blastoise', 'level-up', 36, 'Nível 36'))
+        t(chain_id, stage, from_species, to_species, trigger, min_level, condition_pt)""",
+    "dim_nature": """select * from (values
+          (11, 'adamant', 'Adamant', 'attack', 'special-attack', 'Ataque', 'Atq. Esp.', false,
+           'Picante', 'Seco'),
+          (1, 'hardy', 'Hardy', null, null, null, null, true, null, null))
+        t(nature_id, nature_name, nature_display, increased_stat, decreased_stat, aumenta, diminui,
+          is_neutral, sabor_favorito, sabor_odiado)""",
+    "dim_version": """select 'red' as version, 'Red' as version_display, 'red-blue' as version_group,
+                      1 as version_group_order, 1 as generation_number""",
+    "fct_encounter": """select 9 as pokemon_id, 'kanto-route-1-area' as location_area,
+                        'Kanto Route 1' as location_display, 'red' as version,
+                        'Red' as version_display, 'red-blue' as version_group,
+                        1 as version_group_order, 1 as generation_number,
+                        'Surfando' as method_pt, 5 as min_level, 10 as max_level, 30 as chance,
+                        null as conditions""",
 }
 
 
@@ -153,18 +172,41 @@ def test_comparar_varios(client):
     assert [d["info"]["pokemon_id"] for d in data] == [6, 10034, 9]   # 999 não existe
 
 
+def test_evolucao_com_formas_e_condicao(client):
+    nos = client.get("/api/evolucoes/2").json()
+    base, evo = nos
+    assert base["de"] is None and base["n"] == "Charizard"
+    assert [f["n"] for f in base["formas"]] == ["Charizard Mega X"]   # forma aparece sob a espécie
+    assert (evo["de"], evo["condicao"]) == ("charizard", "Nível 36")
+    resumo = client.get("/api/evolucoes").json()[0]
+    assert (resumo["especies"], resumo["estagios"], resumo["galhos"]) == (2, 2, 1)
+    ficha = client.get("/api/pokemon/10034").json()
+    assert len(ficha["evolucao"]) == 2                                # a forma recebe a árvore da espécie
+
+
+def test_encontros_naturezas_e_catalogo(client):
+    enc = client.get("/api/pokemon/9/encontros").json()
+    assert enc[0]["location_display"] == "Kanto Route 1" and enc[0]["chance"] == 30
+    assert client.get("/api/pokemon/6/encontros").json() == []
+    nat = {n["nature_name"]: n for n in client.get("/api/naturezas").json()}
+    assert nat["adamant"]["aumenta"] == "Ataque" and nat["hardy"]["is_neutral"]
+    cat = client.get("/api/times/catalogo").json()
+    assert len(cat["pokemon"]) == 3 and cat["itens"][0]["n"] == "Charcoal"
+
+
 def test_erros(client):
     assert client.get("/api/pokemon/999").status_code == 404
     assert client.get("/api/golpes/999").status_code == 404
     assert client.get("/api/rankings?metrica=xyz").status_code == 422
     assert client.get("/api/comparar?ids=999").status_code == 404
+    assert client.get("/api/evolucoes/999").status_code == 404
 
 
 @pytest.mark.parametrize(
     "url",
     ["/", "/?formas=1", "/pokedex", "/pokemon/6", "/pokemon/10034", "/rankings?formas=1",
      "/golpes", "/golpe/52", "/habilidades", "/habilidade/66", "/itens", "/item/1", "/tipos",
-     "/comparar", "/comparar?ids=6,9,10034"],
+     "/comparar", "/comparar?ids=6,9,10034", "/naturezas", "/evolucoes", "/evolucao/2", "/times"],
 )
 def test_paginas_abrem(client, url):
     r = client.get(url)

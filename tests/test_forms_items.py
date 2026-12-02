@@ -2,11 +2,19 @@
 
 import polars as pl
 
-from pokemon_platform.ingestion.parsers import parse_item, parse_pokemon_form
+from pokemon_platform.ingestion.parsers import (
+    flatten_evolution_chain,
+    parse_encounters,
+    parse_item,
+    parse_nature,
+    parse_pokemon_form,
+)
 from pokemon_platform.transformation.silver import (
     build_items,
     build_move_meta,
+    build_natures,
     build_pokemon_forms,
+    describe_evolution,
     move_family,
 )
 
@@ -71,3 +79,49 @@ def test_parse_item_e_bolso():
     cats = pl.DataFrame({"id": [1], "name": ["medicine"], "pocket": ["medicine"]})
     row = build_items(items, cats).row(0, named=True)
     assert (row["item_display"], row["pocket_pt"]) == ("Oran Berry", "Remédios")
+
+
+def test_parse_encounters_resume_por_area_jogo_e_metodo():
+    ref = lambda n: {"name": n, "url": ""}
+    payload = {"url": "https://pokeapi.co/api/v2/pokemon/19/encounters", "data": [{
+        "location_area": ref("kanto-route-1-area"),
+        "version_details": [{"version": ref("red"), "max_chance": 50, "encounter_details": [
+            {"min_level": 2, "max_level": 3, "chance": 35, "method": ref("walk"), "condition_values": []},
+            {"min_level": 4, "max_level": 4, "chance": 15, "method": ref("walk"),
+             "condition_values": [ref("time-night")]},
+        ]}],
+    }]}
+    (row,) = parse_encounters(payload)
+    assert row["pokemon_id"] == 19
+    assert (row["min_level"], row["max_level"], row["chance"]) == (2, 4, 50)
+    assert row["conditions"] == "time-night"
+
+
+def test_evolucao_guarda_todas_as_condicoes_e_traduz():
+    chain = {"id": 67, "chain": {"species": {"name": "eevee"}, "evolution_details": [], "evolves_to": [
+        {"species": {"name": "leafeon"}, "evolves_to": [], "evolution_details": [
+            {"trigger": {"name": "level-up"}, "location": {"name": "eterna-forest"}, "min_level": None,
+             "needs_overworld_rain": False, "time_of_day": ""},
+            {"trigger": {"name": "use-item"}, "item": {"name": "leaf-stone"}},
+        ]},
+    ]}}
+    rows = flatten_evolution_chain(chain)
+    assert rows[1]["to_species"] == "leafeon"
+    texto = describe_evolution(rows[1]["details_json"])
+    assert texto == "Subir de nível, em Eterna Forest · ou · Usar Leaf Stone"
+    assert describe_evolution(rows[0]["details_json"]) is None       # espécie base
+
+
+def test_naturezas_neutras():
+    ref = lambda n: {"name": n}
+    natures = pl.DataFrame([
+        parse_nature({"id": 11, "name": "adamant", "increased_stat": ref("attack"),
+                      "decreased_stat": ref("special-attack"), "likes_flavor": ref("spicy"),
+                      "hates_flavor": ref("dry")}),
+        parse_nature({"id": 1, "name": "hardy", "increased_stat": ref("attack"),
+                      "decreased_stat": ref("attack"), "likes_flavor": ref("spicy"),
+                      "hates_flavor": ref("spicy")}),
+    ])
+    out = {r["nature_name"]: r for r in build_natures(natures).to_dicts()}
+    assert (out["adamant"]["aumenta"], out["adamant"]["diminui"]) == ("Ataque", "Atq. Esp.")
+    assert out["hardy"]["is_neutral"] and out["hardy"]["aumenta"] is None

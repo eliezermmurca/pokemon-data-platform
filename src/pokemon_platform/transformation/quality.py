@@ -45,6 +45,16 @@ CHECKS: list[Check] = [
     _not_null("gold.dim_pokemon", "form_generation"),
     _unique("gold.dim_item", "item_id"),
     Check(
+        "naturezas: 25, sendo 5 neutras",
+        "select abs(count(*) - 25) + abs(count(*) filter (where is_neutral) - 5) from gold.dim_nature",
+    ),
+    Check(
+        "encontros: chance entre 0 e 100 e nível mínimo <= máximo",
+        "select count(*) from gold.fct_encounter "
+        "where chance not between 0 and 100 or min_level > max_level",
+    ),
+    _not_null("gold.fct_encounter", "generation_number"),
+    Check(
         "forma alternativa não estreia antes da espécie",
         "select count(*) from gold.dim_pokemon where form_generation < generation_number",
     ),

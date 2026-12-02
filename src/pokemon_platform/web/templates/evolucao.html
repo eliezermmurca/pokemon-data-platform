@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}{{ nos[0].n }} · Evolução{% endblock %}
+{% block content %}
+<a class="back" href="/evolucoes">← Árvores de evolução</a>
+<section class="card">
+  <div class="page-head">
+    <h1>Família de {{ nos[0].n }}</h1>
+    <label class="check"><input type="checkbox" id="fFormas" checked> Mostrar formas alternativas</label>
+  </div>
+  <p class="muted small">Cada seta mostra a condição para evoluir. Quando há várias, separadas por "ou", são alternativas
+    (em geral uma por jogo). As formas alternativas (regionais, megas...) aparecem abaixo da espécie.</p>
+  <div class="scroll"><div class="evo big" id="evo"></div></div>
+</section>
+
+<section class="card">
+  <h2>Condições de evolução</h2>
+  <table class="data sortable">
+    <thead><tr><th>De</th><th>Para</th><th>Estágio</th><th>Condição</th><th>Ganho de total</th></tr></thead>
+    <tbody id="tCond"></tbody>
+  </table>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const NOS = {{ nos | tojson }};
+const byName = new Map(NOS.map(n => [n.especie, n]));
+const draw = () => { evo.innerHTML = evoTree(NOS, {showForms: fFormas.checked}); };
+fFormas.addEventListener("change", draw);
+draw();
+tCond.innerHTML = NOS.filter(n => n.de).map(n => {
+  const from = byName.get(n.de);
+  return `<tr><td>${from ? `<a class="link" href="/pokemon/${from.id}">${esc(from.n)}</a>` : esc(n.de)}</td>
+    <td><a class="link" href="/pokemon/${n.id}">${esc(n.n)}</a></td><td>${n.estagio}</td>
+    <td>${esc(n.condicao || "-")}</td><td>${from ? (n.total - from.total >= 0 ? "+" : "") + (n.total - from.total) : "-"}</td></tr>`;
+}).join("") || '<tr><td colspan="5" class="muted">Este Pokémon não evolui.</td></tr>';
+</script>
+{% endblock %}

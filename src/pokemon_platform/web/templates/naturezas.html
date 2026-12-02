@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Naturezas · Pokémon Data Platform{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Naturezas</h1><a class="link" href="/times">Montar um time →</a></div>
+
+<section class="card">
+  <h2>O que é a natureza?</h2>
+  <p>Todo Pokémon tem uma das <b>25 naturezas</b>. Cada uma <b>aumenta em 10%</b> um atributo e <b>reduz em 10%</b> outro.
+    O HP nunca é afetado. Cinco naturezas são <b>neutras</b>: aumentam e reduzem o mesmo atributo, então não mudam nada.</p>
+  <p class="muted small">Fórmula (a partir da geração 3): atributo = ⌊(⌊(2 × base + IV + ⌊EV ÷ 4⌋) × nível ÷ 100⌋ + 5) × natureza⌋,
+    com natureza = 1,1 (aumenta), 0,9 (reduz) ou 1. No nível 100 com base 100, 31 de IV e 0 de EV, isso dá 236 com a natureza
+    certa e 212 com a contrária. Os sabores indicam de que frutas (berries) o Pokémon gosta ou não gosta.</p>
+</section>
+
+<section class="card">
+  <h2>Tabela das 25 naturezas <span class="muted small">· linha = atributo que aumenta, coluna = atributo que reduz</span></h2>
+  <div class="scroll"><table class="matrix nat" id="mNat"></table></div>
+</section>
+
+<section class="grid g2">
+  <div class="card">
+    <h2>Simular o efeito</h2>
+    <div class="filters">
+      <input id="fMon" list="lMon" type="search" placeholder="Pokémon (ex.: garchomp)">
+      <datalist id="lMon"></datalist>
+      <select id="fNat"></select>
+      <label>Nível <input id="fLvl" type="number" min="1" max="100" value="50" class="num-in"></label>
+    </div>
+    <div id="sim" class="muted">Escolha um Pokémon.</div>
+  </div>
+  <div class="card">
+    <h2>Lista</h2>
+    <table class="data sortable">
+      <thead><tr><th>Natureza</th><th>Aumenta</th><th>Reduz</th><th>Gosta de</th><th>Não gosta de</th></tr></thead>
+      <tbody>
+      {% for n in naturezas %}
+        <tr><td><b>{{ n.nature_display }}</b></td><td class="up">{{ n.aumenta or '-' }}</td><td class="down">{{ n.diminui or '-' }}</td>
+            <td>{{ n.sabor_favorito or '-' }}</td><td>{{ n.sabor_odiado or '-' }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const NAT = {{ naturezas | tojson }};
+const STATS = ["attack", "defense", "special-attack", "special-defense", "speed"];
+const STAT_PT = {"hp": "HP", "attack": "Ataque", "defense": "Defesa", "special-attack": "Atq. Esp.", "special-defense": "Def. Esp.", "speed": "Velocidade"};
+// Matriz 5x5: diagonal = naturezas neutras (na API elas não têm atributo, então ficam na ordem do id)
+const neutral = NAT.filter(n => n.is_neutral);
+mNat.innerHTML = "<thead><tr><th>↑ aumenta \\ reduz →</th>" + STATS.map(s => `<th class="down">−${STAT_PT[s]}</th>`).join("") + "</tr></thead><tbody>" +
+  STATS.map((up, i) => `<tr><th class="up">+${STAT_PT[up]}</th>` + STATS.map((down, j) => {
+    const n = i === j ? neutral[i] : NAT.find(x => x.increased_stat === up && x.decreased_stat === down);
+    return `<td class="${i === j ? "diag neutral" : ""}"><b>${esc(n?.nature_display || "")}</b>${i === j ? '<br><span class="muted small">neutra</span>' : ""}</td>`;
+  }).join("") + "</tr>").join("") + "</tbody>";
+
+// Simulador: busca o Pokémon na API e mostra os atributos com e sem a natureza
+fNat.innerHTML = NAT.map(n => `<option value="${n.nature_id}">${esc(n.nature_display)}${n.is_neutral ? " (neutra)" : ` (+${n.aumenta} / −${n.diminui})`}</option>`).join("");
+fNat.value = (NAT.find(n => n.nature_name === "adamant") || NAT[0]).nature_id;
+let catalog = null, mon = null;
+fetch("/api/times/catalogo").then(r => r.json()).then(c => {
+  catalog = c;
+  lMon.innerHTML = c.pokemon.map(p => `<option value="${esc(p.n)}">`).join("");
+});
+fMon.addEventListener("input", async () => {
+  const p = catalog?.pokemon.find(x => norm(x.n) === norm(fMon.value.trim()));
+  if (!p) return;
+  mon = await fetch("/api/pokemon/" + p.id).then(r => r.json());
+  sim_();
+});
+[fNat, fLvl].forEach(el => el.addEventListener("input", sim_));
+function sim_() {
+  if (!mon) return;
+  const base = mon.atributos.map(a => a.base_stat);
+  const nat = NAT.find(n => n.nature_id === +fNat.value);
+  const lvl = Math.max(1, Math.min(100, +fLvl.value || 50));
+  const neutro = calcStats(base, {level: lvl}), com = calcStats(base, {level: lvl, nature: nat});
+  sim.innerHTML = `<table class="data"><thead><tr><th>${esc(mon.info.display_name)} · nível ${lvl}</th><th class="num">Base</th><th class="num">Neutra</th><th class="num">${esc(nat.nature_display)}</th><th class="num">Diferença</th></tr></thead><tbody>` +
+    mon.atributos.map((a, i) => {
+      const diff = com[i] - neutro[i];
+      return `<tr><td>${esc(a.stat_label)}</td><td class="num">${a.base_stat}</td><td class="num">${neutro[i]}</td>
+        <td class="num ${diff > 0 ? "up" : diff < 0 ? "down" : ""}"><b>${com[i]}</b></td><td class="num">${diff > 0 ? "+" : ""}${diff || ""}</td></tr>`;
+    }).join("") + `</tbody></table><p class="muted small">Considerando 31 de IV e 0 de EV em todos os atributos.</p>`;
+}
+</script>
+{% endblock %}

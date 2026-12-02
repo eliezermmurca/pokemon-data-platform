@@ -9,6 +9,7 @@ select
     e.trigger,
     e.min_level,
     e.item,
+    e.condition_pt,
     pf.pokemon_id as from_pokemon_id,
     pt.pokemon_id as to_pokemon_id,
     sf.total as from_total,

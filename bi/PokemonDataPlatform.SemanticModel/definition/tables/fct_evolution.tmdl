@@ -65,6 +65,14 @@ table fct_evolution
 
 		annotation SummarizationSetBy = Automatic
 
+	column condition_pt
+		dataType: string
+		lineageTag: c6838ead-39fd-5705-abdd-7e1e04585fa7
+		summarizeBy: none
+		sourceColumn: condition_pt
+
+		annotation SummarizationSetBy = Automatic
+
 	column from_pokemon_id
 		dataType: int64
 		formatString: 0

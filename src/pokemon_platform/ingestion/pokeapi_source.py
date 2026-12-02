@@ -20,14 +20,17 @@ from pokemon_platform.config import DEFAULT_MAX_WORKERS
 from pokemon_platform.ingestion.parsers import (
     flatten_evolution_chain,
     parse_ability,
+    parse_encounters,
     parse_generation,
     parse_item,
     parse_item_category,
     parse_move,
+    parse_nature,
     parse_pokemon,
     parse_pokemon_form,
     parse_species,
     parse_type,
+    parse_version,
     parse_version_group,
 )
 from pokemon_platform.ingestion.pokeapi_client import fetch_many, list_resource_urls
@@ -47,17 +50,31 @@ RESOURCES: dict[str, tuple[str, Parser, str | None]] = {
     "version-group": ("version_group", parse_version_group, "id"),
     "item": ("item", parse_item, "id"),
     "item-category": ("item_category", parse_item_category, "id"),
+    "nature": ("nature", parse_nature, "id"),
+    "version": ("version", parse_version, "id"),
+    # Não é uma listagem da API: é /pokemon/{id}/encounters para cada Pokémon (ver _extract).
+    "pokemon-encounters": ("encounter", parse_encounters, None),
 }
+
+# Endpoints "filhos": listamos as URLs do endpoint pai e acrescentamos um sufixo.
+DETAIL_ENDPOINTS = {"pokemon-encounters": ("pokemon", "encounters")}
 
 
 def _extract(
     endpoint: str, parser: Parser, limit: int | None, max_workers: int
 ) -> Iterator[dict[str, Any]]:
     """Gerador genérico usado por todos os resources."""
-    urls = list_resource_urls(endpoint, limit)
-    for payload in fetch_many(urls, max_workers):
+    if endpoint in DETAIL_ENDPOINTS:
+        parent, suffix = DETAIL_ENDPOINTS[endpoint]
+        urls = [url + suffix for url in list_resource_urls(parent, limit)]
+        # A resposta não diz de qual Pokémon é; o parser recebe a URL junto.
+        payloads = ({"url": u, "data": d} for u, d in zip(urls, fetch_many(urls, max_workers)))
+    else:
+        urls = list_resource_urls(endpoint, limit)
+        payloads = fetch_many(urls, max_workers)
+    for payload in payloads:
         parsed = parser(payload)
-        # flatten_evolution_chain devolve várias linhas; os outros, uma.
+        # flatten_evolution_chain e parse_encounters devolvem várias linhas; os outros, uma.
         if isinstance(parsed, list):
             yield from parsed
         else:

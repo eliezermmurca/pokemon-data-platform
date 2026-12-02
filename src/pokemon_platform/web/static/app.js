@@ -153,3 +153,43 @@ function makeSortable(table) {
 }
 
 document.addEventListener("DOMContentLoaded", () => document.querySelectorAll("table.sortable").forEach(makeSortable));
+
+/* Árvore de evolução. Recebe os nós "planos" de uma cadeia (Repository.evolution_nodes:
+ * cada espécie com `de` = espécie anterior e `condicao`) e desenha da esquerda para a
+ * direita, abrindo um galho para cada evolução possível (ex.: Eevee -> 8 galhos).
+ * focusId destaca o caminho da base até o Pokémon atual (inclusive formas). */
+function evoTree(nodes, {focusId = null, showForms = true, compact = false} = {}) {
+  const bySpecies = new Map(nodes.map(n => [n.especie, {...n, kids: []}]));
+  const roots = [];
+  bySpecies.forEach(n => (n.de && bySpecies.has(n.de) ? bySpecies.get(n.de).kids.push(n) : roots.push(n)));
+  // caminho até o foco (a espécie do foco e todas as anteriores)
+  const path = new Set();
+  const focus = [...bySpecies.values()].find(n => n.id === focusId || n.formas.some(f => f.id === focusId));
+  for (let n = focus; n; n = n.de ? bySpecies.get(n.de) : null) path.add(n.especie);
+
+  const card = n => `<a class="evo-card ${path.has(n.especie) ? "on" : ""} ${n.id === focusId ? "me" : ""}" href="/pokemon/${n.id}">
+      <img src="${esc(n.s)}" alt="" loading="lazy"><b>${esc(n.n)}</b>
+      <span class="types">${badge(n.t1)}${badge(n.t2)}</span>
+      ${compact ? "" : `<span class="muted small">Total ${n.total}</span>`}</a>` +
+    (showForms && n.formas.length ? `<div class="evo-forms">${n.formas.map(f =>
+      `<a class="evo-form ${f.id === focusId ? "me" : ""}" href="/pokemon/${f.id}" title="${esc(f.n)} · forma da Ger. ${f.fg}">
+        <img src="${esc(f.s)}" alt="" loading="lazy"><span>${esc(f.n)}</span></a>`).join("")}</div>` : "");
+  const branch = n => `<div class="evo-branch"><div class="evo-node">${card(n)}</div>` +
+    (n.kids.length ? `<div class="evo-kids">${n.kids.map(k => `<div class="evo-kid ${path.has(k.especie) ? "on" : ""}">
+        <div class="evo-arrow"><span>${esc(k.condicao || "?")}</span></div>${branch(k)}</div>`).join("")}</div>` : "") + "</div>";
+  return roots.map(branch).join("");
+}
+
+/* Fórmula oficial dos atributos (geração 3 em diante).
+ * HP   = floor((2*B + IV + floor(EV/4)) * N / 100) + N + 10
+ * Outro = floor((floor((2*B + IV + floor(EV/4)) * N / 100) + 5) * natureza)   (natureza: 1,1 / 0,9 / 1) */
+const STAT_KEYS = ["hp", "attack", "defense", "special-attack", "special-defense", "speed"];
+function calcStats(base, {level = 50, ivs = [31, 31, 31, 31, 31, 31], evs = [0, 0, 0, 0, 0, 0], nature = null} = {}) {
+  return base.map((b, i) => {
+    const core = Math.floor((2 * b + ivs[i] + Math.floor(evs[i] / 4)) * level / 100);
+    if (i === 0) return b === 1 ? 1 : core + level + 10;          // Shedinja sempre tem 1 de HP
+    const mult = nature && nature.increased_stat === STAT_KEYS[i] ? 1.1
+      : nature && nature.decreased_stat === STAT_KEYS[i] ? 0.9 : 1;
+    return Math.floor((core + 5) * mult);
+  });
+}

@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Evoluções · Pokémon Data Platform{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Árvores de evolução <span class="muted" id="count"></span></h1>
+  <button type="button" class="ghost" id="btnClear">Limpar filtros</button></div>
+
+<section class="kpis" id="kpis"></section>
+
+<section class="card filters-card">
+  <div class="filters">
+    <input id="fBusca" type="search" placeholder="Pokémon da cadeia (ex.: eevee, pichu)..." autofocus>
+    <label class="check"><input type="checkbox" id="fGalhos"> Só cadeias com galhos (mais de uma evolução possível)</label>
+    <label class="check"><input type="checkbox" id="fFormas" checked> Mostrar formas alternativas</label>
+  </div>
+  <div class="frow"><span class="flabel">Estágios</span><div id="fEst"></div></div>
+  <div class="frow"><span class="flabel">Como evolui</span><div id="fGat"></div></div>
+</section>
+
+<div id="list"></div>
+<div class="pager"><button type="button" class="ghost" id="btnMore" hidden>Mostrar mais</button></div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const NOS = {{ nos | tojson }};
+const CADEIAS = {{ cadeias | tojson }};
+const GAT_PT = {"level-up": "Subir de nível", "use-item": "Usar item", "trade": "Troca", "other": "Outros"};
+const gatLabel = g => GAT_PT[g] || "Especiais";
+const byChain = new Map();
+NOS.forEach(n => { if (!byChain.has(n.cadeia)) byChain.set(n.cadeia, []); byChain.get(n.cadeia).push(n); });
+CADEIAS.forEach(c => { c.nos = byChain.get(c.cadeia) || []; c.busca = norm(c.nos.map(n => n.n + " " + n.formas.map(f => f.n).join(" ")).join(" ")); });
+
+kpis.innerHTML = `<div class="kpi"><span>Cadeias</span><strong>${CADEIAS.length}</strong></div>
+  <div class="kpi"><span>Sem evolução</span><strong>${CADEIAS.filter(c => c.especies === 1).length}</strong></div>
+  <div class="kpi"><span>Com galhos</span><strong>${CADEIAS.filter(c => c.galhos > 1).length}</strong></div>
+  <div class="kpi"><span>Com 3 estágios</span><strong>${CADEIAS.filter(c => c.estagios >= 3).length}</strong></div>`;
+
+const S = k => urlState.get(k);
+fBusca.value = S("busca"); fGalhos.checked = S("galhos") === "1"; fFormas.checked = S("formas") !== "0";
+const cEst = chips(fEst, [1, 2, 3].map(e => ({value: e, label: e === 1 ? "Não evolui" : e + " estágios"})), () => apply(true), urlState.list("estagios"));
+const cGat = chips(fGat, ["Subir de nível", "Usar item", "Troca", "Especiais"].map(g => ({value: g, label: g})), () => apply(true), urlState.list("gatilho"));
+fBusca.addEventListener("input", debounce(() => apply(true)));
+[fGalhos, fFormas].forEach(el => el.addEventListener("change", () => apply(true)));
+btnClear.onclick = () => { history.replaceState(null, "", location.pathname); location.reload(); };
+let shown = 40;
+btnMore.onclick = () => { shown += 40; apply(false); };
+
+function apply(reset) {
+  if (reset) shown = 40;
+  const q = norm(fBusca.value.trim()), est = cEst.get().map(Number), gat = cGat.get();
+  const rows = CADEIAS.filter(c => (!q || c.busca.includes(q))
+    && (!fGalhos.checked || c.galhos > 1)
+    && (!est.length || est.includes(Math.min(c.estagios, 3)))
+    && (!gat.length || c.gatilhos.some(g => gat.includes(gatLabel(g)))));
+  count.textContent = `(${rows.length})`;
+  list.innerHTML = rows.slice(0, shown).map(c => `<section class="card">
+      <div class="page-head"><h2>${esc(c.nos[0]?.n || "")} <span class="muted small">· ${c.especies} espécie(s), ${c.estagios} estágio(s)${c.galhos > 1 ? `, ${c.galhos} galhos` : ""}</span></h2>
+      <a class="link" href="/evolucao/${c.cadeia}">abrir →</a></div>
+      <div class="scroll"><div class="evo">${evoTree(c.nos, {compact: true, showForms: fFormas.checked})}</div></div></section>`).join("")
+    || '<p class="muted">Nenhuma cadeia com esses filtros.</p>';
+  btnMore.hidden = rows.length <= shown;
+  urlState.set({busca: fBusca.value.trim(), galhos: fGalhos.checked, formas: fFormas.checked ? "" : "0", estagios: est, gatilho: gat});
+}
+apply(true);
+</script>
+{% endblock %}

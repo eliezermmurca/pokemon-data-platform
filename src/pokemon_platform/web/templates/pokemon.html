@@ -27,6 +27,16 @@
   </div>
 </section>
 
+{% if d.evolucao|length > 1 or d.evolucao and d.evolucao[0].formas %}
+<section class="card">
+  <div class="page-head">
+    <h2>Árvore de evolução <span class="muted small">· condições em cada seta; caminho até este Pokémon em destaque</span></h2>
+    <a class="link" href="/evolucao/{{ i.evolution_chain_id }}">abrir em tela cheia →</a>
+  </div>
+  <div class="scroll"><div class="evo" id="evo"></div></div>
+</section>
+{% endif %}
+
 {% if d.formas|length > 1 %}
 <section class="card">
   <h2>Formas</h2>
@@ -86,6 +96,20 @@
 
 <section class="card">
   <div class="page-head">
+    <h2>Onde encontrar <span class="muted" id="encCount"></span></h2>
+    <select id="fEncVer"><option value="">Todos os jogos</option></select>
+  </div>
+  {% if d.encontros %}
+  <div class="frow"><span class="flabel">Geração</span><div id="fEncGer"></div></div>
+  <div id="tEnc"></div>
+  {% else %}
+  <p class="muted">A PokéAPI não registra encontros na natureza para {{ 'esta forma' if not i.is_default else 'este Pokémon' }}.
+    Normalmente isso significa que ele é obtido por evolução, ovo, troca, evento ou presente.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <div class="page-head">
     <h2>Golpes que aprende <span class="muted">({{ d.golpes|length }})</span></h2>
     <input id="fMove" type="search" placeholder="Filtrar golpes...">
   </div>
@@ -111,6 +135,36 @@ const cor = {{ type_colors.get(i.primary_type, '#e3350d') | tojson }};
 new Chart(cStats, {type: "bar", data: {labels: stats.map(s => s.stat_label),
   datasets: [{data: stats.map(s => s.base_stat), backgroundColor: cor, borderRadius: 6}]},
   options: {indexAxis: "y", scales: {x: {max: 255}}, plugins: {legend: {display: false}}}});
+// Árvore de evolução (montada pelo app.js a partir dos nós da cadeia)
+const EVO = {{ d.evolucao | tojson }};
+if (window.evo) evo.innerHTML = evoTree(EVO, {focusId: {{ i.pokemon_id }}});
+
+// Onde encontrar: filtro por geração e por jogo
+const ENC = {{ d.encontros | tojson }};
+if (ENC.length) {
+  const gens = [...new Set(ENC.map(e => e.generation_number))].sort((a, b) => a - b);
+  const vers = [...new Map(ENC.map(e => [e.version, e])).values()];
+  fEncVer.innerHTML += vers.map(v => `<option value="${esc(v.version)}">${esc(v.version_display)} (Ger. ${v.generation_number})</option>`).join("");
+  const encTable = new DataTable(tEnc, [
+    {key: "version_display", label: "Jogo", value: e => e.generation_number * 1000 + vers.indexOf(vers.find(v => v.version === e.version))},
+    {key: "generation_number", label: "Ger.", num: true},
+    {key: "location_display", label: "Local"},
+    {key: "method_pt", label: "Método"},
+    {key: "min_level", label: "Níveis", num: true, render: e => e.min_level === e.max_level ? e.min_level : `${e.min_level}–${e.max_level}`},
+    {key: "chance", label: "Chance", num: true, render: e => e.chance + "%"},
+    {key: "conditions", label: "Condições", cls: "muted small"},
+  ], {sort: "version_display", pageSize: 50});
+  const cEncGer = chips(fEncGer, gens.map(g => ({value: g, label: "Ger. " + g})), () => drawEnc());
+  fEncVer.addEventListener("change", () => drawEnc());
+  function drawEnc() {
+    const g = cEncGer.get().map(Number), v = fEncVer.value;
+    const rows = ENC.filter(e => (!g.length || g.includes(e.generation_number)) && (!v || e.version === v));
+    encCount.textContent = `(${new Set(rows.map(e => e.version)).size} jogos, ${rows.length} locais/métodos)`;
+    encTable.setRows(rows);
+  }
+  drawEnc();
+} else { fEncVer.hidden = true; }
+
 // Filtro simples da tabela de golpes, direto no navegador.
 fMove.addEventListener("input", e => {
   const q = e.target.value.toLowerCase();

@@ -81,3 +81,4 @@ python -m pokemon_platform.web                  # site + API em http://127.0.0.1
 - [x] Etapa 4.1: Pokédex, golpes, comparador, formas alternativas e rankings dinâmicos ([docs](docs/05-pokedex-golpes.md))
 - [x] Etapa 5: aplicação web com FastAPI (API REST + Pokédex, rankings, comparador) ([docs](docs/06-aplicacao-web.md))
 - [x] Etapa 5.1: filtros instantâneos e combinados, combinações de tipos, golpes por família/efeito, comparador de 9, abas Habilidades, Itens e Tipos ([docs](docs/07-web-filtros-e-novas-abas.md))
+- [x] Etapa 5.2: naturezas, locais de encontro por jogo, árvores de evolução com condições e montador de times com exportação de imagem ([docs](docs/08-evolucoes-naturezas-times.md))

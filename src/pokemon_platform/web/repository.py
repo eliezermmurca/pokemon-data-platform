@@ -34,6 +34,10 @@ GOLD_TABLES = [
     "bridge_pokemon_ability",
     "bridge_pokemon_move",
     "bridge_pokemon_item",
+    "fct_evolution",
+    "dim_nature",
+    "dim_version",
+    "fct_encounter",
 ]
 
 # Métricas aceitas no ranking -> coluna em fct_pokemon_stats.
@@ -330,6 +334,8 @@ class Repository:
                    where b.pokemon_id = ? order by i.item_display""",
                 pid,
             ),
+            "evolucao": self.evolution_nodes(info["evolution_chain_id"]),
+            "encontros": self.encounters(pokemon_id),
         }
 
     # ------------------------------------------------------------ rankings
@@ -502,3 +508,92 @@ class Repository:
             if d is not None:
                 out.append({k: d[k] for k in keep})
         return out
+
+    # ------------------------------------------------------------ evoluções
+
+    def evolution_nodes(self, chain_id: int | None = None) -> list[dict[str, Any]]:
+        """Nós das árvores de evolução em formato "plano": cada espécie com quem a precede
+        (`de`) e a condição para chegar nela. O navegador monta a árvore (static/app.js).
+
+        Cada nó traz a forma padrão da espécie e as formas alternativas (`formas`), para
+        mostrar os galhos até cada forma (ex.: Raichu -> Raichu de Alola)."""
+        where, params = ("where e.chain_id = ?", [chain_id]) if chain_id is not None else ("", [])
+        nodes = self._rows(
+            f"""select e.chain_id as cadeia, e.stage as estagio, e.from_species as de,
+                       e.to_species as especie, e.trigger as gatilho, e.condition_pt as condicao,
+                       p.pokemon_id as id, p.species_id as sp, p.display_name as n,
+                       p.sprite_url as s, p.primary_type as t1, p.secondary_type as t2,
+                       s.total
+                from fct_evolution e
+                join dim_pokemon p on p.species_name = e.to_species and p.is_default
+                join fct_pokemon_stats s using (pokemon_id)
+                {where}
+                order by e.chain_id, e.stage, p.species_id""",
+            params,
+        )
+        if not nodes:
+            return []
+        species = sorted({n["sp"] for n in nodes})
+        forms = self._rows(
+            f"""select species_id as sp, pokemon_id as id, display_name as n, sprite_url as s,
+                       primary_type as t1, secondary_type as t2, form_generation as fg
+                from dim_pokemon
+                where not is_default and species_id in ({", ".join("?" * len(species))})
+                order by pokemon_id""",
+            species,
+        )
+        by_species: dict[int, list] = {}
+        for f in forms:
+            by_species.setdefault(f["sp"], []).append(f)
+        for n in nodes:
+            n["formas"] = by_species.get(n["sp"], [])
+        return nodes
+
+    def evolution_chains(self) -> list[dict[str, Any]]:
+        """Resumo de cada cadeia para o relatório: espécies, estágios e maior número de galhos."""
+        return self._rows(
+            """with kids as (
+                   select chain_id, from_species, count(*) as n
+                   from fct_evolution where from_species is not null group by all)
+               select e.chain_id as cadeia, count(*) as especies, max(e.stage) as estagios,
+                      coalesce(max(k.n), 0) as galhos,
+                      list(distinct e.trigger) filter (where e.trigger is not null) as gatilhos
+               from fct_evolution e left join kids k
+                 on k.chain_id = e.chain_id and k.from_species = e.to_species
+               group by e.chain_id order by e.chain_id"""
+        )
+
+    # ------------------------------------------------------------ encontros, jogos e naturezas
+
+    def encounters(self, pokemon_id: int) -> list[dict[str, Any]]:
+        return self._rows(
+            """select version, version_display, generation_number, location_area,
+                      location_display, method_pt, min_level, max_level, chance, conditions
+               from fct_encounter where pokemon_id = ?
+               order by version_group_order, version, location_display, method_pt""",
+            [pokemon_id],
+        )
+
+    def versions(self) -> list[dict[str, Any]]:
+        return self._rows("select * from dim_version")
+
+    def natures(self) -> list[dict[str, Any]]:
+        return self._rows("select * from dim_nature")
+
+    # ------------------------------------------------------------ montador de times
+
+    def team_catalog(self) -> dict[str, Any]:
+        """O que o montador de times precisa para abrir: Pokémon (com formas),
+        naturezas e itens que podem ser segurados. Habilidades e golpes de cada Pokémon
+        vêm sob demanda de /api/pokemon/{id} quando ele entra no time."""
+        pokemon = self._rows(
+            """select p.pokemon_id as id, p.species_id as sp, p.display_name as n,
+                      p.sprite_url as s, p.primary_type as t1, p.secondary_type as t2,
+                      p.is_default as d
+               from dim_pokemon p order by p.species_id, p.is_default desc, p.pokemon_id"""
+        )
+        items = self._rows(
+            """select item_id as id, item_display as n, sprite_url as s, short_effect as e
+               from dim_item where attributes like '%holdable%' order by item_display"""
+        )
+        return {"pokemon": pokemon, "naturezas": self.natures(), "itens": items}

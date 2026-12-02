@@ -13,6 +13,7 @@ Por que listas "achatadas" com o id do pai?
 São funções puras (entrada -> saída, sem rede), por isso são fáceis de testar.
 """
 
+import json
 from typing import Any
 
 
@@ -268,6 +269,11 @@ def flatten_evolution_chain(data: dict[str, Any]) -> list[dict[str, Any]]:
                 "trigger": _name(first.get("trigger")),
                 "min_level": first.get("min_level"),
                 "item": _name(first.get("item")),
+                # Todas as condições (uma por jogo/variação), só com os campos preenchidos.
+                # Guardamos como JSON: a silver traduz para texto ("Nível 16", "Pedra do Trovão"...).
+                "details_json": json.dumps(
+                    [_slim_evolution_detail(d) for d in node.get("evolution_details") or []]
+                ),
             }
         )
         for child in node.get("evolves_to", []):
@@ -275,3 +281,60 @@ def flatten_evolution_chain(data: dict[str, Any]) -> list[dict[str, Any]]:
 
     walk(data["chain"], None, 1)
     return rows
+
+
+def _slim_evolution_detail(detail: dict[str, Any]) -> dict[str, Any]:
+    """Uma condição de evolução sem campos vazios; referências {name, url} viram o nome.
+
+    Ex.: {"trigger": "use-item", "item": "thunder-stone", "version_group": "red-blue"}."""
+    slim = {}
+    for key, value in detail.items():
+        if isinstance(value, dict):
+            value = value.get("name")
+        if value in (None, "", False, []):
+            continue
+        slim[key] = value
+    return slim
+
+
+def parse_nature(data: dict[str, Any]) -> dict[str, Any]:
+    """Natureza: +10% em um atributo e -10% em outro (ou neutra, quando são o mesmo/nulos)."""
+    return {
+        "id": data["id"],
+        "name": data["name"],
+        "increased_stat": _name(data.get("increased_stat")),
+        "decreased_stat": _name(data.get("decreased_stat")),
+        "likes_flavor": _name(data.get("likes_flavor")),
+        "hates_flavor": _name(data.get("hates_flavor")),
+    }
+
+
+def parse_version(data: dict[str, Any]) -> dict[str, Any]:
+    """Jogo (ex.: red) e o grupo de versões a que pertence (red-blue -> geração 1)."""
+    return {"id": data["id"], "name": data["name"], "version_group": _name(data.get("version_group"))}
+
+
+def parse_encounters(payload: dict[str, Any]) -> list[dict[str, Any]]:
+    """Onde um Pokémon aparece na natureza, por jogo.
+
+    Recebe {"url": ".../pokemon/19/encounters", "data": [...]}: a resposta da API é uma
+    lista sem o id do Pokémon, então ele vem da URL. Cada área tem detalhes por jogo e,
+    dentro dele, várias linhas por método (andar, surfar, pescar...) e condição (dia,
+    noite...). Resumimos em uma linha por (área, jogo, método) com a faixa de nível e a
+    soma das chances (limitada a 100%)."""
+    pokemon_id = _id_from_url(payload["url"].removesuffix("encounters"))
+    rows: dict[tuple, dict[str, Any]] = {}
+    for area in payload["data"]:
+        for version in area.get("version_details", []):
+            for enc in version.get("encounter_details", []):
+                key = (area["location_area"]["name"], version["version"]["name"], enc["method"]["name"])
+                row = rows.setdefault(key, {
+                    "pokemon_id": pokemon_id, "location_area": key[0], "version": key[1],
+                    "method": key[2], "min_level": enc["min_level"], "max_level": enc["max_level"],
+                    "chance": 0, "conditions": set(),
+                })
+                row["min_level"] = min(row["min_level"], enc["min_level"])
+                row["max_level"] = max(row["max_level"], enc["max_level"])
+                row["chance"] = min(100, row["chance"] + (enc.get("chance") or 0))
+                row["conditions"].update(c["name"] for c in enc.get("condition_values", []))
+    return [{**r, "conditions": ", ".join(sorted(r["conditions"])) or None} for r in rows.values()]

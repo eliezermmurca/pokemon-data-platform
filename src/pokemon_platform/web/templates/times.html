@@ -1,0 +1,345 @@
+{% extends "base.html" %}
+{% block title %}Times · Pokémon Data Platform{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Montador de times</h1>
+  <div class="filters tight">
+    <select id="fTeams" title="Times salvos neste navegador"></select>
+    <button type="button" class="ghost" id="btnNew">Novo time</button>
+    <button type="button" class="ghost" id="btnDup">Duplicar</button>
+    <button type="button" class="ghost" id="btnDel">Excluir</button>
+    <button type="button" class="ghost" id="btnShare">Copiar link</button>
+    <button type="button" id="btnImg">Exportar imagem</button>
+  </div>
+</div>
+<p class="muted small" id="note">Os times ficam salvos neste navegador. Use "Copiar link" para mandar o time para outra pessoa
+  ou abrir em outro computador.</p>
+
+<section class="card">
+  <input id="fName" class="team-name" maxlength="40" placeholder="Nome do time">
+  <div class="slots" id="slots"></div>
+</section>
+
+<section class="card" id="editor"></section>
+
+<section class="grid g2">
+  <div class="card"><h2>Fraquezas do time <span class="muted small">· quantos membros sofrem 2x/4x ou resistem a cada tipo</span></h2><div id="weak"></div></div>
+  <div class="card"><h2>Cobertura ofensiva <span class="muted small">· tipos atingidos com super efetivo pelos golpes de dano</span></h2><div id="cover"></div></div>
+</section>
+<canvas id="cv" hidden></canvas>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const CAT = {{ catalogo | tojson }};
+const NAT = CAT.naturezas, ITEMS = CAT.itens;
+const byId = new Map(CAT.pokemon.map(p => [p.id, p]));
+const STAT_LABELS = ["HP", "Ataque", "Defesa", "Atq. Esp.", "Def. Esp.", "Velocidade"];
+const STAT_SHORT = ["HP", "Atq", "Def", "AtE", "DfE", "Vel"];
+const NEUTRAL = NAT.find(n => n.is_neutral) || NAT[0];
+const KEY = "pdp.times.v1";
+const details = new Map();              // cache de /api/pokemon/{id}
+let matrix = null;                      // efetividade de tipos (para cobertura)
+fetch("/api/tipos/efetividade").then(r => r.json()).then(m => { matrix = m.matriz; analysis(); });
+
+// ------------------------------------------------------------ estado e persistência
+const emptyTeam = name => ({name, slots: [null, null, null, null, null, null]});
+let store = {current: 0, teams: [emptyTeam("Meu time")]};
+try { const raw = localStorage.getItem(KEY); if (raw) store = JSON.parse(raw); } catch (e) { /* sem storage: só nesta aba */ }
+// Link compartilhado: #t=<time em base64>
+if (location.hash.startsWith("#t=")) {
+  try {
+    const t = JSON.parse(decodeURIComponent(escape(atob(location.hash.slice(3)))));
+    t.name = (t.name || "Time") + " (importado)";
+    store.teams.push(t); store.current = store.teams.length - 1;
+    history.replaceState(null, "", location.pathname);
+  } catch (e) { note.textContent = "Não foi possível ler o time do link."; }
+}
+let sel = 0;                            // posição do time sendo editada
+const team = () => store.teams[store.current];
+function save() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) { /* ignorado */ } }
+
+async function detail(id) {
+  if (!details.has(id)) details.set(id, await fetch("/api/pokemon/" + id).then(r => r.json()));
+  return details.get(id);
+}
+const nature = s => NAT.find(n => n.nature_id === s.nature) || NEUTRAL;
+const item = s => ITEMS.find(i => i.id === s.item);
+const artwork = (id, shiny) => `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${shiny ? "shiny/" : ""}${id}.png`;
+const sprite = (p, shiny) => shiny ? p.s.replace("/sprites/pokemon/", "/sprites/pokemon/shiny/") : p.s;
+const uniqMoves = d => [...new Map(d.golpes.map(g => [g.move_id, g])).values()].sort((a, b) => a.move_display.localeCompare(b.move_display));
+function finalStats(s, d) {
+  return calcStats(d.atributos.map(a => a.base_stat), {level: s.level, ivs: s.ivs, evs: s.evs, nature: nature(s)});
+}
+
+// ------------------------------------------------------------ lista de times
+function renderTeams() {
+  fTeams.innerHTML = store.teams.map((t, i) => `<option value="${i}">${esc(t.name || "Sem nome")}</option>`).join("");
+  fTeams.value = store.current;
+  fName.value = team().name;
+}
+fTeams.onchange = () => { store.current = +fTeams.value; sel = 0; save(); renderAll(); };
+fName.oninput = () => { team().name = fName.value; save(); fTeams.options[store.current].text = fName.value || "Sem nome"; };
+btnNew.onclick = () => { store.teams.push(emptyTeam("Time " + (store.teams.length + 1))); store.current = store.teams.length - 1; sel = 0; save(); renderAll(); };
+btnDup.onclick = () => { store.teams.push({...structuredClone(team()), name: team().name + " (cópia)"}); store.current = store.teams.length - 1; save(); renderAll(); };
+btnDel.onclick = () => {
+  if (store.teams.length === 1) store.teams = [emptyTeam("Meu time")];
+  else store.teams.splice(store.current, 1);
+  store.current = 0; sel = 0; save(); renderAll();
+};
+btnShare.onclick = async () => {
+  const url = location.origin + location.pathname + "#t=" + btoa(unescape(encodeURIComponent(JSON.stringify(team()))));
+  try { await navigator.clipboard.writeText(url); note.textContent = "Link copiado! Quem abrir recebe uma cópia deste time."; }
+  catch (e) { note.innerHTML = `Copie o link: <input class="share" value="${esc(url)}" onfocus="this.select()">`; }
+};
+
+// ------------------------------------------------------------ as 6 posições
+function renderSlots() {
+  slots.innerHTML = team().slots.map((s, i) => {
+    if (!s) return `<button type="button" class="slot empty ${i === sel ? "sel" : ""}" data-i="${i}">+<span>Adicionar</span></button>`;
+    const p = byId.get(s.id), it = item(s);
+    return `<button type="button" class="slot ${i === sel ? "sel" : ""}" data-i="${i}">
+      <img src="${esc(sprite(p, s.shiny))}" alt="">${s.shiny ? '<span class="star" title="Shiny">★</span>' : ""}
+      <b>${esc(s.nick || p.n)}</b><span class="muted small">Nv. ${s.level}</span>
+      <span class="types">${badge(p.t1)}${badge(p.t2)}</span>
+      ${it ? `<span class="small">${it.s ? `<img class="item" src="${esc(it.s)}" alt="">` : ""}${esc(it.n)}</span>` : ""}</button>`;
+  }).join("");
+}
+slots.onclick = e => { const b = e.target.closest(".slot"); if (b) { sel = +b.dataset.i; renderSlots(); renderEditor(); } };
+
+// ------------------------------------------------------------ ficha do Pokémon
+const speciesOptions = CAT.pokemon.filter(p => p.d);
+async function renderEditor() {
+  const s = team().slots[sel];
+  const pickHtml = `<div class="filters">
+      <input id="fMon" list="lMon" type="search" placeholder="Digite o Pokémon (ex.: garchomp)..." value="${s ? esc(byId.get(byId.get(s.id).d ? s.id : speciesOptions.find(p => p.sp === byId.get(s.id).sp).id).n) : ""}">
+      <datalist id="lMon">${speciesOptions.map(p => `<option value="${esc(p.n)}">`).join("")}</datalist>
+      ${s ? '<button type="button" class="ghost" id="btnRm">Remover do time</button>' : ""}</div>`;
+  if (!s) { editor.innerHTML = `<h2>Posição ${sel + 1}</h2>${pickHtml}`; bindPick(); return; }
+  const d = await detail(s.id), p = byId.get(s.id);
+  const forms = CAT.pokemon.filter(x => x.sp === p.sp);
+  const moves = uniqMoves(d);
+  editor.innerHTML = `<h2>Posição ${sel + 1}: ficha</h2>${pickHtml}
+    <div class="sheet">
+      <div class="sheet-art"><img id="art" src="${artwork(s.id, s.shiny)}" onerror="this.src='${esc(sprite(p, s.shiny))}'" alt="">
+        <div class="types">${badge(p.t1)}${badge(p.t2)}</div><a class="link small" href="/pokemon/${s.id}">ver na Pokédex →</a></div>
+      <div class="sheet-fields">
+        <label>Forma <select id="eForm">${forms.map(f => `<option value="${f.id}" ${f.id === s.id ? "selected" : ""}>${esc(f.n)}</option>`).join("")}</select></label>
+        <label>Apelido <input id="eNick" maxlength="12" value="${esc(s.nick || "")}" placeholder="opcional"></label>
+        <label class="toggle"><input type="checkbox" id="eShiny" ${s.shiny ? "checked" : ""}><span class="slider"></span> Shiny</label>
+        <label>Nível <input id="eLvl" type="number" min="1" max="100" value="${s.level}" class="num-in"></label>
+        <label>Habilidade <select id="eAb">${d.habilidades.filter(h => h.ability_id).map(h =>
+          `<option value="${h.ability_id}" ${h.ability_id === s.ability ? "selected" : ""} title="${esc(h.short_effect || "")}">${esc(h.ability_display)}${h.hidden_label === "Oculta" ? " (oculta)" : ""}</option>`).join("")}</select></label>
+        <label>Natureza <select id="eNat">${NAT.map(n => `<option value="${n.nature_id}" ${n.nature_id === s.nature ? "selected" : ""}>${esc(n.nature_display)}${n.is_neutral ? " (neutra)" : ` (+${n.aumenta} / −${n.diminui})`}</option>`).join("")}</select></label>
+        <label class="wide">Item <input id="eItem" list="lItem" type="search" value="${esc(item(s)?.n || "")}" placeholder="nenhum"></label>
+        <datalist id="lItem">${ITEMS.map(i => `<option value="${esc(i.n)}">`).join("")}</datalist>
+        <p class="muted small wide" id="eAbInfo"></p>
+      </div>
+    </div>
+    <h3>Golpes <span class="muted small">(${moves.length} que esta forma aprende)</span></h3>
+    <div class="moves">${[0, 1, 2, 3].map(k => {
+      const m = moves.find(x => x.move_id === s.moves[k]);
+      return `<div class="move-pick">${m ? badge(m.type_name) : '<span class="type" style="background:#cbd5e1">—</span>'}
+        <input data-k="${k}" class="eMove" list="lMoves" type="search" value="${esc(m?.move_display || "")}" placeholder="Golpe ${k + 1}">
+        <span class="muted small">${m ? `${esc(m.damage_class_pt)} · ${m.power ?? "-"} poder · ${m.accuracy ?? "-"}%` : ""}</span></div>`;
+    }).join("")}</div>
+    <datalist id="lMoves">${moves.map(m => `<option value="${esc(m.move_display)}">`).join("")}</datalist>
+    <h3>Atributos <span class="muted small">· IV de 0 a 31; EV de 0 a 252 (máx. 510 no total)</span>
+      <button type="button" class="ghost tiny" id="iv31">IV 31</button><button type="button" class="ghost tiny" id="iv0">IV 0</button>
+      <button type="button" class="ghost tiny" id="ev0">Zerar EV</button></h3>
+    <div class="scroll"><table class="data stats-ed"><thead><tr><th>Atributo</th><th class="num">Base</th><th>IV</th><th>EV</th><th class="num">Final</th><th></th></tr></thead>
+      <tbody>${STAT_LABELS.map((l, i) => `<tr><td>${l}</td><td class="num">${d.atributos[i].base_stat}</td>
+        <td><input type="number" class="num-in eIv" data-i="${i}" min="0" max="31" value="${s.ivs[i]}"></td>
+        <td><input type="number" class="num-in eEv" data-i="${i}" min="0" max="252" step="4" value="${s.evs[i]}"></td>
+        <td class="num" id="fin${i}"></td><td class="bar-cell"><div class="bar" id="bar${i}"></div></td></tr>`).join("")}</tbody></table></div>
+    <p class="small" id="evInfo"></p>`;
+  bindPick(); bindSheet(d); renderStats(); abInfo(d);
+}
+
+function bindPick() {
+  fMon.addEventListener("input", async () => {
+    const p = speciesOptions.find(x => norm(x.n) === norm(fMon.value.trim()));
+    if (!p) return;
+    const d = await detail(p.id);
+    const old = team().slots[sel];
+    team().slots[sel] = {id: p.id, shiny: false, nick: "", level: old?.level || 50, ivs: [31, 31, 31, 31, 31, 31],
+      evs: [0, 0, 0, 0, 0, 0], nature: old?.nature || NEUTRAL.nature_id, item: old?.item || null,
+      ability: d.habilidades.find(h => h.ability_id)?.ability_id || null, moves: [null, null, null, null]};
+    save(); renderSlots(); renderEditor(); analysis();
+  });
+  window.btnRm && (btnRm.onclick = () => { team().slots[sel] = null; save(); renderSlots(); renderEditor(); analysis(); });
+}
+
+function bindSheet(d) {
+  const s = team().slots[sel];
+  const changed = (full = false) => { save(); renderSlots(); analysis(); full ? renderEditor() : renderStats(); };
+  eForm.onchange = async () => {
+    s.id = +eForm.value;
+    const nd = await detail(s.id);
+    if (!nd.habilidades.some(h => h.ability_id === s.ability)) s.ability = nd.habilidades.find(h => h.ability_id)?.ability_id || null;
+    const ok = new Set(nd.golpes.map(g => g.move_id));
+    s.moves = s.moves.map(m => (ok.has(m) ? m : null));      // a forma pode não aprender os mesmos golpes
+    changed(true);
+  };
+  eShiny.onchange = () => { s.shiny = eShiny.checked; changed(true); };
+  eNick.oninput = () => { s.nick = eNick.value; save(); renderSlots(); };
+  eLvl.oninput = () => { s.level = Math.max(1, Math.min(100, +eLvl.value || 1)); changed(); };
+  eAb.onchange = () => { s.ability = +eAb.value; save(); abInfo(d); };
+  eNat.onchange = () => { s.nature = +eNat.value; changed(); };
+  eItem.oninput = () => {
+    const it = ITEMS.find(i => norm(i.n) === norm(eItem.value.trim()));
+    if (it || !eItem.value.trim()) { s.item = it ? it.id : null; save(); renderSlots(); }
+  };
+  editor.querySelectorAll(".eMove").forEach(inp => inp.addEventListener("change", () => {
+    const m = uniqMoves(d).find(x => norm(x.move_display) === norm(inp.value.trim()));
+    s.moves[+inp.dataset.k] = m ? m.move_id : null;
+    changed(true);
+  }));
+  editor.querySelectorAll(".eIv").forEach(inp => inp.oninput = () => { s.ivs[+inp.dataset.i] = Math.max(0, Math.min(31, +inp.value || 0)); changed(); });
+  editor.querySelectorAll(".eEv").forEach(inp => inp.oninput = () => { s.evs[+inp.dataset.i] = Math.max(0, Math.min(252, +inp.value || 0)); changed(); });
+  iv31.onclick = () => { s.ivs = s.ivs.map(() => 31); changed(true); };
+  iv0.onclick = () => { s.ivs = s.ivs.map(() => 0); changed(true); };
+  ev0.onclick = () => { s.evs = s.evs.map(() => 0); changed(true); };
+}
+
+function abInfo(d) {
+  const h = d.habilidades.find(x => x.ability_id === team().slots[sel].ability);
+  eAbInfo.textContent = h ? `${h.ability_display}: ${h.short_effect || ""}` : "";
+}
+
+function renderStats() {
+  const s = team().slots[sel], d = details.get(s.id), n = nature(s);
+  const fin = finalStats(s, d);
+  fin.forEach((v, i) => {
+    const up = n.increased_stat === STAT_KEYS[i], down = n.decreased_stat === STAT_KEYS[i];
+    document.getElementById("fin" + i).innerHTML = `<b class="${up ? "up" : down ? "down" : ""}">${v}${up ? " ▲" : down ? " ▼" : ""}</b>`;
+    const bar = document.getElementById("bar" + i);
+    bar.style.width = Math.min(100, v / (i === 0 ? 7.14 : 5.5)) + "%";   // escala aproximada do nível 100
+    bar.className = "bar " + (up ? "up-bg" : down ? "down-bg" : "");
+  });
+  const total = s.evs.reduce((a, b) => a + b, 0);
+  evInfo.innerHTML = `Total de atributos: <b>${fin.reduce((a, b) => a + b, 0)}</b> · EVs usados: <b class="${total > 510 ? "down" : ""}">${total}/510</b>` +
+    (total > 510 ? " (acima do limite dos jogos)" : "");
+}
+
+// ------------------------------------------------------------ análise do time
+async function analysis() {
+  const members = team().slots.filter(Boolean);
+  if (!members.length) { weak.innerHTML = cover.innerHTML = '<p class="muted">Adicione Pokémon ao time.</p>'; return; }
+  const ds = await Promise.all(members.map(s => detail(s.id)));
+  const types = Object.keys(TYPE_COLORS).sort((a, b) => TYPE_PT[a].localeCompare(TYPE_PT[b], "pt-BR"));
+  weak.innerHTML = `<table class="data"><thead><tr><th>Ataque</th><th class="num">Fracos</th><th class="num">Resistem/imunes</th><th>Situação</th></tr></thead><tbody>` +
+    types.map(t => {
+      const mult = ds.map(d => d.defesa.find(x => x.type_name === t)?.multiplier ?? 1);
+      const w = mult.filter(m => m > 1).length, r = mult.filter(m => m < 1).length;
+      const flag = w >= 3 && w > r ? '<span class="tag danger">ponto fraco</span>' : w > r ? '<span class="tag">atenção</span>' : "";
+      return `<tr><td>${badge(t)}</td><td class="num ${w ? "down" : ""}">${w || ""}</td><td class="num ${r ? "up" : ""}">${r || ""}</td><td>${flag}</td></tr>`;
+    }).join("") + "</tbody></table>";
+  if (!matrix) return;
+  const atk = new Set();
+  members.forEach((s, k) => s.moves.forEach(id => {
+    const m = ds[k].golpes.find(g => g.move_id === id);
+    if (m && m.damage_class_pt !== "Status") atk.add(m.type_name);
+  }));
+  if (!atk.size) { cover.innerHTML = '<p class="muted">Escolha golpes de dano para ver a cobertura.</p>'; return; }
+  const hit = types.filter(def => [...atk].some(a => (matrix[a]?.[def] ?? 1) > 1));
+  cover.innerHTML = `<p>Tipos dos golpes de dano: ${[...atk].map(badge).join("")}</p>
+    <p><b>${hit.length} de 18</b> tipos levam dano super efetivo:</p><p>${hit.map(badge).join("")}</p>
+    <p class="muted small">Sem super efetivo contra: ${types.filter(t => !hit.includes(t)).map(badge).join("") || "nenhum 🎉"}</p>`;
+}
+
+// ------------------------------------------------------------ exportar imagem
+function loadImg(url) {
+  return new Promise(res => {
+    if (!url) return res(null);
+    const img = new Image();
+    img.crossOrigin = "anonymous";             // o GitHub libera CORS; sem isso o canvas não exporta
+    img.onload = () => res(img); img.onerror = () => res(null);
+    img.src = url;
+  });
+}
+function rr(ctx, x, y, w, h, r, fill) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fillStyle = fill; ctx.fill(); }
+function pill(ctx, x, y, text, color, font = "bold 15px Segoe UI, sans-serif", h = 24) {
+  ctx.font = font;
+  const w = ctx.measureText(text).width + 18;
+  rr(ctx, x, y, w, h, h / 2, color);
+  ctx.fillStyle = "#fff"; ctx.fillText(text, x + 9, y + h / 2 + 5);
+  return w;
+}
+btnImg.onclick = async () => {
+  const members = team().slots.map((s, i) => [s, i]).filter(([s]) => s);
+  if (!members.length) { note.textContent = "Adicione pelo menos um Pokémon para exportar."; return; }
+  btnImg.disabled = true; btnImg.textContent = "Gerando...";
+  const CW = 480, CH = 430, G = 18, W = 3 * CW + 4 * G, H = 96 + 2 * CH + G * 3;
+  cv.width = W; cv.height = H;
+  const ctx = cv.getContext("2d");
+  const grad = ctx.createLinearGradient(0, 0, W, H);
+  grad.addColorStop(0, "#1f2937"); grad.addColorStop(1, "#111827");
+  ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+  rr(ctx, 0, 0, W, 96, 0, "#e3350d");
+  ctx.fillStyle = "#fff"; ctx.font = "bold 40px Segoe UI, sans-serif"; ctx.fillText(team().name || "Meu time", 30, 62);
+  ctx.font = "16px Segoe UI, sans-serif"; ctx.textAlign = "right"; ctx.fillText("Pokémon Data Platform", W - 30, 58); ctx.textAlign = "left";
+
+  for (const [k, [s]] of members.entries()) {
+    const d = await detail(s.id), p = byId.get(s.id), n = nature(s), it = item(s);
+    const x = G + (k % 3) * (CW + G), y = 96 + G + Math.floor(k / 3) * (CH + G);
+    rr(ctx, x, y, CW, CH, 18, "#ffffff");
+    rr(ctx, x, y, CW, 8, 4, TYPE_COLORS[p.t1]);
+    const art = await loadImg(artwork(s.id, s.shiny)) || await loadImg(sprite(p, s.shiny));
+    rr(ctx, x + 16, y + 22, 170, 170, 85, "#f2f3f5");
+    if (art) ctx.drawImage(art, x + 21, y + 27, 160, 160);
+    if (s.shiny) { ctx.fillStyle = "#f2b705"; ctx.font = "bold 28px Segoe UI, sans-serif"; ctx.fillText("★", x + 20, y + 50); }
+    ctx.fillStyle = "#111827"; ctx.font = "bold 26px Segoe UI, sans-serif";
+    ctx.fillText(s.nick || p.n, x + 200, y + 50, CW - 215);
+    ctx.fillStyle = "#6b7280"; ctx.font = "15px Segoe UI, sans-serif";
+    ctx.fillText((s.nick ? p.n + " · " : "") + "Nível " + s.level, x + 200, y + 74, CW - 215);
+    let tx = x + 200;
+    [p.t1, p.t2].filter(Boolean).forEach(t => { tx += pill(ctx, tx, y + 86, TYPE_PT[t], TYPE_COLORS[t]) + 6; });
+    const ab = d.habilidades.find(h => h.ability_id === s.ability);
+    ctx.fillStyle = "#374151"; ctx.font = "15px Segoe UI, sans-serif";
+    ctx.fillText("Habilidade: " + (ab?.ability_display || "-"), x + 200, y + 136, CW - 215);
+    ctx.fillText("Natureza: " + n.nature_display + (n.is_neutral ? " (neutra)" : ` (+${n.aumenta} −${n.diminui})`), x + 200, y + 158, CW - 215);
+    const icon = it ? await loadImg(it.s) : null;
+    if (icon) ctx.drawImage(icon, x + 196, y + 164, 30, 30);
+    ctx.fillText("Item: " + (it?.n || "nenhum"), x + (icon ? 228 : 200), y + 184, CW - 240);
+    // golpes
+    s.moves.forEach((id, j) => {
+      const m = d.golpes.find(g => g.move_id === id);
+      const mx = x + 16 + (j % 2) * 228, my = y + 208 + Math.floor(j / 2) * 34;
+      rr(ctx, mx, my, 220, 28, 14, m ? TYPE_COLORS[m.type_name] : "#e5e7eb");
+      ctx.fillStyle = m ? "#fff" : "#9ca3af"; ctx.font = "bold 14px Segoe UI, sans-serif";
+      ctx.fillText(m ? m.move_display : "—", mx + 12, my + 19, 200);
+    });
+    // atributos finais
+    const fin = finalStats(s, d);
+    fin.forEach((v, i) => {
+      const sy = y + 290 + i * 22;
+      const up = n.increased_stat === STAT_KEYS[i], down = n.decreased_stat === STAT_KEYS[i];
+      ctx.fillStyle = up ? "#dc2626" : down ? "#2563eb" : "#374151"; ctx.font = "bold 13px Segoe UI, sans-serif";
+      ctx.fillText(STAT_SHORT[i] + (up ? "▲" : down ? "▼" : ""), x + 18, sy + 13);
+      rr(ctx, x + 70, sy + 3, 330, 12, 6, "#f3f4f6");
+      rr(ctx, x + 70, sy + 3, Math.max(6, Math.min(330, 330 * v / (i === 0 ? 714 : 550) * (100 / Math.max(s.level, 1)))), 12, 6,
+         up ? "#f87171" : down ? "#60a5fa" : TYPE_COLORS[p.t1]);
+      ctx.fillStyle = "#111827"; ctx.textAlign = "right"; ctx.fillText(v, x + CW - 20, sy + 13); ctx.textAlign = "left";
+    });
+  }
+  // posições vazias
+  for (let k = members.length; k < 6; k++) {
+    const x = G + (k % 3) * (CW + G), y = 96 + G + Math.floor(k / 3) * (CH + G);
+    ctx.setLineDash([10, 8]); ctx.strokeStyle = "#4b5563"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(x, y, CW, CH, 18); ctx.stroke(); ctx.setLineDash([]);
+  }
+  cv.toBlob(blob => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = (team().name || "time").replace(/[^\w\-]+/g, "_") + ".png";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    btnImg.disabled = false; btnImg.textContent = "Exportar imagem";
+  }, "image/png");
+};
+
+function renderAll() { renderTeams(); renderSlots(); renderEditor(); analysis(); }
+renderAll();
+</script>
+{% endblock %}
