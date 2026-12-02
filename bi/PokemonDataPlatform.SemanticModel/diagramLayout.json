@@ -1,0 +1,139 @@
+{
+  "version": "1.1.0",
+  "diagrams": [
+    {
+      "ordinal": 0,
+      "scrollPosition": {
+        "x": 0,
+        "y": 0
+      },
+      "nodes": [
+        {
+          "location": {
+            "x": 902.63728882769544,
+            "y": 631.19363100509474
+          },
+          "nodeIndex": "bridge_pokemon_ability",
+          "nodeLineageTag": "80b8674a-cad5-5360-b7c4-3a7085623dde",
+          "size": {
+            "height": 200,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 334.19651470649728,
+            "y": 579.61150160965849
+          },
+          "nodeIndex": "bridge_pokemon_type",
+          "nodeLineageTag": "4817e8a3-db57-56d8-8b84-806d53ce3a57",
+          "size": {
+            "height": 200,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1177.879131392805,
+            "y": 881.35723925270145
+          },
+          "nodeIndex": "dim_ability",
+          "nodeLineageTag": "583515c7-4518-5d1f-9b3f-986ed6e148a8",
+          "size": {
+            "height": 200,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 618.42065883936516,
+            "y": 300.25261799381178
+          },
+          "nodeIndex": "dim_pokemon",
+          "nodeLineageTag": "b345f87a-8541-597a-bbff-ecba5c5b69f2",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 50,
+            "y": 778.49223483977994
+          },
+          "nodeIndex": "dim_type",
+          "nodeLineageTag": "9f3b350c-7e11-50ae-b746-66985846b840",
+          "size": {
+            "height": 176,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1411.879131392805,
+            "y": 477.67861962635072
+          },
+          "nodeIndex": "dim_type_effectiveness",
+          "nodeLineageTag": "e86a6659-94a4-51fe-a5e5-db317818dcc6",
+          "size": {
+            "height": 176,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 941.8037322186658,
+            "y": 129.88285402488259
+          },
+          "nodeIndex": "fct_evolution",
+          "nodeLineageTag": "5c6b5234-1023-5e56-9839-e3592536e163",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 657.60515802223665,
+            "y": -50
+          },
+          "nodeIndex": "fct_pokemon_stats",
+          "nodeLineageTag": "bbdc86fc-c528-54bd-abf2-0a85a0fc2ce2",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 334.2250781898249,
+            "y": 159.54786206359154
+          },
+          "nodeIndex": "fct_type_defense",
+          "nodeLineageTag": "7afd26fc-a54b-5268-98f1-afd3162cf5c4",
+          "size": {
+            "height": 176,
+            "width": 234
+          },
+          "zIndex": 0
+        }
+      ],
+      "name": "Todas as tabelas",
+      "zoomValue": 100,
+      "pinKeyFieldsToTop": false,
+      "showExtraHeaderInfo": false,
+      "hideKeyFieldsWhenCollapsed": false,
+      "tablesLocked": false
+    }
+  ],
+  "selectedDiagram": "Todas as tabelas",
+  "defaultDiagram": "Todas as tabelas"
+}

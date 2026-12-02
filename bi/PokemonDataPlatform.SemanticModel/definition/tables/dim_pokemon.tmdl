@@ -1,0 +1,227 @@
+table dim_pokemon
+	lineageTag: b345f87a-8541-597a-bbff-ecba5c5b69f2
+
+	measure 'Qtd Pokémon' = CALCULATE(COUNTROWS(dim_pokemon), dim_pokemon[is_default] = TRUE())
+		formatString: #,0
+		displayFolder: Contagens
+		lineageTag: 2bb9dc52-751f-5481-a748-7e19bc57a77e
+
+	measure 'Qtd Lendários' = CALCULATE([Qtd Pokémon], dim_pokemon[category] = "Lendário")
+		formatString: #,0
+		displayFolder: Contagens
+		lineageTag: e0359767-a47b-575b-b81a-43bdb7bbf7e3
+
+	measure 'Qtd Míticos' = CALCULATE([Qtd Pokémon], dim_pokemon[category] = "Mítico")
+		formatString: #,0
+		displayFolder: Contagens
+		lineageTag: 81928de3-6029-5ded-b37f-fcbd95341528
+
+	measure '% Lendários e Míticos' = DIVIDE([Qtd Lendários] + [Qtd Míticos], [Qtd Pokémon])
+		formatString: 0.0%
+		displayFolder: Contagens
+		lineageTag: 293bda2b-56d5-5059-8439-8a8b1affb441
+
+	measure 'Qtd Tipos Duplos' = CALCULATE([Qtd Pokémon], dim_pokemon[is_single_type] = FALSE())
+		formatString: #,0
+		displayFolder: Contagens
+		lineageTag: 8fbf4e16-d1bd-57fe-a195-3b6181a0b227
+
+	measure '% Tipos Duplos' = DIVIDE([Qtd Tipos Duplos], [Qtd Pokémon])
+		formatString: 0.0%
+		displayFolder: Contagens
+		lineageTag: 062e8892-c4e1-5c54-b335-4ddbbcbe15a3
+
+	column pokemon_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 56d6a74f-46fa-5b19-9270-613ecb6d3fae
+		summarizeBy: none
+		sourceColumn: pokemon_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column pokemon_name
+		dataType: string
+		lineageTag: 5ea1b359-6561-56ec-8ee5-a2f653da11a1
+		summarizeBy: none
+		sourceColumn: pokemon_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_default
+		dataType: boolean
+		lineageTag: 7c7dfbc5-20a3-5bf3-a999-33bd6a1f8253
+		summarizeBy: none
+		sourceColumn: is_default
+
+		annotation SummarizationSetBy = Automatic
+
+	column species_id
+		dataType: int64
+		formatString: 0
+		lineageTag: ed5f3506-7f8e-584a-8ae1-9c64d3bfc799
+		summarizeBy: none
+		sourceColumn: species_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column species_name
+		dataType: string
+		lineageTag: 22793197-4611-5b21-b606-54c06cc487d3
+		summarizeBy: none
+		sourceColumn: species_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column generation_number
+		dataType: int64
+		formatString: 0
+		lineageTag: 358832d9-0d72-5d4a-b0d2-daa2e7beced3
+		summarizeBy: none
+		sourceColumn: generation_number
+
+		annotation SummarizationSetBy = Automatic
+
+	column region
+		dataType: string
+		lineageTag: 3c97a076-18d4-567e-a56f-56a8edf8777f
+		summarizeBy: none
+		sourceColumn: region
+
+		annotation SummarizationSetBy = Automatic
+
+	column category
+		dataType: string
+		lineageTag: eef40c4e-e35e-5465-8ed6-a72bd06b5733
+		summarizeBy: none
+		sourceColumn: category
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_legendary
+		dataType: boolean
+		lineageTag: 8495a14a-9f27-547f-802e-e751687a2bbc
+		summarizeBy: none
+		sourceColumn: is_legendary
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_mythical
+		dataType: boolean
+		lineageTag: 28c646ae-cd2c-54d9-8ee6-4a7a5b91d487
+		summarizeBy: none
+		sourceColumn: is_mythical
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_baby
+		dataType: boolean
+		lineageTag: 973793a7-0ddc-59a9-a8e8-301f71cb04da
+		summarizeBy: none
+		sourceColumn: is_baby
+
+		annotation SummarizationSetBy = Automatic
+
+	column primary_type
+		dataType: string
+		lineageTag: 9cb8f6df-4440-54e6-96bb-7c6e90dc652d
+		summarizeBy: none
+		sourceColumn: primary_type
+
+		annotation SummarizationSetBy = Automatic
+
+	column secondary_type
+		dataType: string
+		lineageTag: e45c974f-7078-51d0-8e7e-ddc0789307ba
+		summarizeBy: none
+		sourceColumn: secondary_type
+
+		annotation SummarizationSetBy = Automatic
+
+	column type_combo
+		dataType: string
+		lineageTag: 3b2f2fef-cfa8-5582-821d-137b868da65d
+		summarizeBy: none
+		sourceColumn: type_combo
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_single_type
+		dataType: boolean
+		lineageTag: 8885977c-6f1e-5d2b-b477-58d46c3c896f
+		summarizeBy: none
+		sourceColumn: is_single_type
+
+		annotation SummarizationSetBy = Automatic
+
+	column height_m
+		dataType: double
+		formatString: 0.00
+		lineageTag: 9404794d-aeb4-5746-94f7-b8662636a5e5
+		summarizeBy: sum
+		sourceColumn: height_m
+
+		annotation SummarizationSetBy = Automatic
+
+	column weight_kg
+		dataType: double
+		formatString: 0.00
+		lineageTag: ac7b825b-eae6-5c5d-90d6-2b1c0af1d523
+		summarizeBy: sum
+		sourceColumn: weight_kg
+
+		annotation SummarizationSetBy = Automatic
+
+	column base_experience
+		dataType: int64
+		formatString: 0
+		lineageTag: b4ef6dbd-6d81-5955-9150-420f3482fee2
+		summarizeBy: sum
+		sourceColumn: base_experience
+
+		annotation SummarizationSetBy = Automatic
+
+	column capture_rate
+		dataType: int64
+		formatString: 0
+		lineageTag: bd2e576e-e721-583d-a3bc-9e72f30db07e
+		summarizeBy: none
+		sourceColumn: capture_rate
+
+		annotation SummarizationSetBy = Automatic
+
+	column color
+		dataType: string
+		lineageTag: d2fe6402-9f42-5a83-8a87-52a7c59fe015
+		summarizeBy: none
+		sourceColumn: color
+
+		annotation SummarizationSetBy = Automatic
+
+	column habitat
+		dataType: string
+		lineageTag: bd104f16-e473-590e-97d6-7a32b38b97df
+		summarizeBy: none
+		sourceColumn: habitat
+
+		annotation SummarizationSetBy = Automatic
+
+	column sprite_url
+		dataType: string
+		lineageTag: 1c7547dc-23d9-55e9-b307-1717169e1332
+		dataCategory: ImageUrl
+		summarizeBy: none
+		sourceColumn: sprite_url
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_pokemon = m
+		mode: import
+		source =
+				let
+				    Fonte = Parquet.Document(File.Contents(PastaGold & "\dim_pokemon.parquet"))
+				in
+				    Fonte
+
+	annotation PBI_ResultType = Table
+

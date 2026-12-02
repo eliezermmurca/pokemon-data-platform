@@ -1,0 +1,55 @@
+table dim_ability
+	lineageTag: 583515c7-4518-5d1f-9b3f-986ed6e148a8
+
+	column ability_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 218b4c4b-09af-5a11-a20c-0945886b934c
+		summarizeBy: none
+		sourceColumn: ability_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column ability_name
+		dataType: string
+		lineageTag: edbed847-0be9-53d8-a70a-4740baa3f540
+		summarizeBy: none
+		sourceColumn: ability_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column generation_number
+		dataType: int64
+		formatString: 0
+		lineageTag: 1d78a01b-cd65-54ee-8955-e89e72351c29
+		summarizeBy: none
+		sourceColumn: generation_number
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_main_series
+		dataType: boolean
+		lineageTag: 9f25bfc1-2cda-567d-93a3-fbc8aae96119
+		summarizeBy: none
+		sourceColumn: is_main_series
+
+		annotation SummarizationSetBy = Automatic
+
+	column short_effect
+		dataType: string
+		lineageTag: b050af06-c115-5c94-9027-2d6aa442e3bb
+		summarizeBy: none
+		sourceColumn: short_effect
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_ability = m
+		mode: import
+		source =
+				let
+				    Fonte = Parquet.Document(File.Contents(PastaGold & "\dim_ability.parquet"))
+				in
+				    Fonte
+
+	annotation PBI_ResultType = Table
+

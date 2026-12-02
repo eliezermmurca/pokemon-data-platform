@@ -1,0 +1,98 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "bar_habilidades",
+  "position": {
+    "x": 652,
+    "y": 272,
+    "z": 0,
+    "height": 428,
+    "width": 296,
+    "tabOrder": 0
+  },
+  "visual": {
+    "visualType": "clusteredBarChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_ability"
+                    }
+                  },
+                  "Property": "ability_name"
+                }
+              },
+              "queryRef": "dim_ability.ability_name",
+              "nativeQueryRef": "ability_name",
+              "active": true,
+              "displayName": "Habilidade"
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_pokemon"
+                    }
+                  },
+                  "Property": "Qtd Pokémon"
+                }
+              },
+              "queryRef": "dim_pokemon.Qtd Pokémon",
+              "nativeQueryRef": "Qtd Pokémon"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Measure": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "dim_pokemon"
+                  }
+                },
+                "Property": "Qtd Pokémon"
+              }
+            },
+            "direction": "Descending"
+          }
+        ],
+        "isDefaultSort": true
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Habilidades mais comuns'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

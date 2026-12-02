@@ -1,0 +1,51 @@
+table dim_type
+	lineageTag: 9f3b350c-7e11-50ae-b746-66985846b840
+
+	measure 'Cor do Tipo' = SELECTEDVALUE(dim_type[type_color])
+		displayFolder: Tipos
+		lineageTag: e3f0bf22-57b9-5501-9549-928a1c12534f
+
+	column type_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 27f27e7f-950e-5ff7-8079-ee3985e6fcfd
+		summarizeBy: none
+		sourceColumn: type_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column type_name
+		dataType: string
+		lineageTag: 58519dcb-e778-54c8-bf8a-5714c96fdb93
+		summarizeBy: none
+		sourceColumn: type_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column introduced_in_generation
+		dataType: int64
+		formatString: 0
+		lineageTag: 4bae0f75-256c-53ba-9e93-1d9dc81e20ac
+		summarizeBy: none
+		sourceColumn: introduced_in_generation
+
+		annotation SummarizationSetBy = Automatic
+
+	column type_color
+		dataType: string
+		lineageTag: 7cb5351e-bb2c-511b-b1c3-bff092bbd197
+		summarizeBy: none
+		sourceColumn: type_color
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_type = m
+		mode: import
+		source =
+				let
+				    Fonte = Parquet.Document(File.Contents(PastaGold & "\dim_type.parquet"))
+				in
+				    Fonte
+
+	annotation PBI_ResultType = Table
+

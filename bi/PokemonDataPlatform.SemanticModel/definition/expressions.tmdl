@@ -1,0 +1,5 @@
+expression PastaGold = "C:\Users\eliez\Projetos\pokemon-data-platform\data\gold" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: fe33448b-713d-57e0-8fa5-8d395e92a003
+
+	annotation PBI_ResultType = Text
+

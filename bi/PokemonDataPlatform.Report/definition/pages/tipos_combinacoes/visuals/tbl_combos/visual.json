@@ -1,0 +1,121 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
+  "name": "tbl_combos",
+  "position": {
+    "x": 652,
+    "y": 20,
+    "z": 0,
+    "height": 240,
+    "width": 608,
+    "tabOrder": 0
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_pokemon"
+                    }
+                  },
+                  "Property": "type_combo"
+                }
+              },
+              "queryRef": "dim_pokemon.type_combo",
+              "nativeQueryRef": "type_combo",
+              "displayName": "Combinação"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_pokemon"
+                    }
+                  },
+                  "Property": "Qtd Pokémon"
+                }
+              },
+              "queryRef": "dim_pokemon.Qtd Pokémon",
+              "nativeQueryRef": "Qtd Pokémon"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fct_pokemon_stats"
+                    }
+                  },
+                  "Property": "Média Total"
+                }
+              },
+              "queryRef": "fct_pokemon_stats.Média Total",
+              "nativeQueryRef": "Média Total"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fct_pokemon_stats"
+                    }
+                  },
+                  "Property": "Média Fraquezas"
+                }
+              },
+              "queryRef": "fct_pokemon_stats.Média Fraquezas",
+              "nativeQueryRef": "Média Fraquezas"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Measure": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "dim_pokemon"
+                  }
+                },
+                "Property": "Qtd Pokémon"
+              }
+            },
+            "direction": "Descending"
+          }
+        ],
+        "isDefaultSort": true
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Combinações de tipos'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

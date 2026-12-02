@@ -1,0 +1,56 @@
+table bridge_pokemon_ability
+	lineageTag: 80b8674a-cad5-5360-b7c4-3a7085623dde
+
+	column pokemon_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 5727b477-066f-5a58-89d1-4141ebf134be
+		summarizeBy: none
+		sourceColumn: pokemon_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column ability_id
+		dataType: int64
+		formatString: 0
+		lineageTag: b44bc899-1bdc-562f-971e-74f41d9cc37e
+		summarizeBy: none
+		sourceColumn: ability_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column ability_name
+		dataType: string
+		lineageTag: a7fb5e94-18c0-58f9-a1d8-5936611c88f4
+		summarizeBy: none
+		sourceColumn: ability_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_hidden
+		dataType: boolean
+		lineageTag: 71a6bf87-01bd-5a73-b661-45964020dfc4
+		summarizeBy: none
+		sourceColumn: is_hidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column slot
+		dataType: int64
+		formatString: 0
+		lineageTag: 889ca2a1-1a12-5614-8340-257dd4389ba5
+		summarizeBy: none
+		sourceColumn: slot
+
+		annotation SummarizationSetBy = Automatic
+
+	partition bridge_pokemon_ability = m
+		mode: import
+		source =
+				let
+				    Fonte = Parquet.Document(File.Contents(PastaGold & "\bridge_pokemon_ability.parquet"))
+				in
+				    Fonte
+
+	annotation PBI_ResultType = Table
+

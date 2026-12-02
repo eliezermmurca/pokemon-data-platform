@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "PokemonDataPlatform"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "3c6b0855-5033-44b5-9169-938581241c1d"
+  }
+}

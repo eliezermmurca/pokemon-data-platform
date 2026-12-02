@@ -1,0 +1,164 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "mtx_atributos",
+  "position": {
+    "x": 268,
+    "y": 20,
+    "z": 0,
+    "height": 420,
+    "width": 992,
+    "tabOrder": 0
+  },
+  "visual": {
+    "visualType": "pivotTable",
+    "query": {
+      "queryState": {
+        "Rows": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_type"
+                    }
+                  },
+                  "Property": "type_name"
+                }
+              },
+              "queryRef": "dim_type.type_name",
+              "nativeQueryRef": "type_name",
+              "active": true,
+              "displayName": "Tipo"
+            }
+          ]
+        },
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fct_pokemon_stats"
+                    }
+                  },
+                  "Property": "Média HP"
+                }
+              },
+              "queryRef": "fct_pokemon_stats.Média HP",
+              "nativeQueryRef": "Média HP"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fct_pokemon_stats"
+                    }
+                  },
+                  "Property": "Média Ataque"
+                }
+              },
+              "queryRef": "fct_pokemon_stats.Média Ataque",
+              "nativeQueryRef": "Média Ataque"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fct_pokemon_stats"
+                    }
+                  },
+                  "Property": "Média Defesa"
+                }
+              },
+              "queryRef": "fct_pokemon_stats.Média Defesa",
+              "nativeQueryRef": "Média Defesa"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fct_pokemon_stats"
+                    }
+                  },
+                  "Property": "Média Ataque Especial"
+                }
+              },
+              "queryRef": "fct_pokemon_stats.Média Ataque Especial",
+              "nativeQueryRef": "Média Ataque Especial"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fct_pokemon_stats"
+                    }
+                  },
+                  "Property": "Média Defesa Especial"
+                }
+              },
+              "queryRef": "fct_pokemon_stats.Média Defesa Especial",
+              "nativeQueryRef": "Média Defesa Especial"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fct_pokemon_stats"
+                    }
+                  },
+                  "Property": "Média Velocidade"
+                }
+              },
+              "queryRef": "fct_pokemon_stats.Média Velocidade",
+              "nativeQueryRef": "Média Velocidade"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fct_pokemon_stats"
+                    }
+                  },
+                  "Property": "Média Total"
+                }
+              },
+              "queryRef": "fct_pokemon_stats.Média Total",
+              "nativeQueryRef": "Média Total"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Média de atributos por tipo'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

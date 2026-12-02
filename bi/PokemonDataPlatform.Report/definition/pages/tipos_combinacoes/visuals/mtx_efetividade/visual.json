@@ -1,0 +1,100 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "mtx_efetividade",
+  "position": {
+    "x": 20,
+    "y": 20,
+    "z": 0,
+    "height": 680,
+    "width": 620,
+    "tabOrder": 0
+  },
+  "visual": {
+    "visualType": "pivotTable",
+    "query": {
+      "queryState": {
+        "Columns": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_type_effectiveness"
+                    }
+                  },
+                  "Property": "defending_type"
+                }
+              },
+              "queryRef": "dim_type_effectiveness.defending_type",
+              "nativeQueryRef": "defending_type",
+              "active": true,
+              "displayName": "Defesa"
+            }
+          ]
+        },
+        "Rows": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_type_effectiveness"
+                    }
+                  },
+                  "Property": "attacking_type"
+                }
+              },
+              "queryRef": "dim_type_effectiveness.attacking_type",
+              "nativeQueryRef": "attacking_type",
+              "active": true,
+              "displayName": "Ataque"
+            }
+          ]
+        },
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_type_effectiveness"
+                    }
+                  },
+                  "Property": "Multiplicador"
+                }
+              },
+              "queryRef": "dim_type_effectiveness.Multiplicador",
+              "nativeQueryRef": "Multiplicador"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Efetividade de tipos (ataque x defesa)'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

@@ -27,6 +27,7 @@ echo   4. Abrir interface web do Prefect
 echo   5. Abrir pasta dos arquivos Parquet (Power BI)
 echo   6. Rodar testes automatizados
 echo   7. Reinstalar dependencias
+echo   8. Abrir dashboard no Power BI
 echo   0. Sair
 echo.
 set "OPCAO="
@@ -39,6 +40,7 @@ if "%OPCAO%"=="4" goto :abrir_ui
 if "%OPCAO%"=="5" goto :abrir_parquet
 if "%OPCAO%"=="6" goto :testes
 if "%OPCAO%"=="7" goto :reinstalar
+if "%OPCAO%"=="8" goto :dashboard
 if "%OPCAO%"=="0" goto :fim
 goto :menu
 
@@ -104,6 +106,16 @@ goto :menu
 :reinstalar
 call :instalar
 pause
+goto :menu
+
+:dashboard
+if not exist "data\gold\dim_pokemon.parquet" (
+    echo.
+    echo Ainda nao ha dados. Rode a opcao 1 primeiro.
+    pause
+    goto :menu
+)
+start "" "%~dp0bi\PokemonDataPlatform.pbip"
 goto :menu
 
 rem ---------------------------------------------------------------- funcoes

@@ -21,7 +21,9 @@ _storage/
 # Prefect
 .prefect/
 
-# Power BI (arquivos temporários)
+# Power BI (arquivos temporários e locais do projeto .pbip)
+**/.pbi/localSettings.json
+**/.pbi/cache.abf
 *.pbix.bak
 ~$*
 

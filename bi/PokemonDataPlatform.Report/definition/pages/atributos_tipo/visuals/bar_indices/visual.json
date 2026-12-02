@@ -1,0 +1,94 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "bar_indices",
+  "position": {
+    "x": 268,
+    "y": 452,
+    "z": 0,
+    "height": 248,
+    "width": 992,
+    "tabOrder": 0
+  },
+  "visual": {
+    "visualType": "clusteredBarChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_type"
+                    }
+                  },
+                  "Property": "type_name"
+                }
+              },
+              "queryRef": "dim_type.type_name",
+              "nativeQueryRef": "type_name",
+              "active": true,
+              "displayName": "Tipo"
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fct_pokemon_stats"
+                    }
+                  },
+                  "Property": "Média Índice Ofensivo"
+                }
+              },
+              "queryRef": "fct_pokemon_stats.Média Índice Ofensivo",
+              "nativeQueryRef": "Média Índice Ofensivo"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fct_pokemon_stats"
+                    }
+                  },
+                  "Property": "Média Índice Defensivo"
+                }
+              },
+              "queryRef": "fct_pokemon_stats.Média Índice Defensivo",
+              "nativeQueryRef": "Média Índice Defensivo"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Índice ofensivo x defensivo por tipo'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

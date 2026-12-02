@@ -1,0 +1,44 @@
+table fct_type_defense
+	lineageTag: 7afd26fc-a54b-5268-98f1-afd3162cf5c4
+
+	measure 'Dano Médio Recebido' = CALCULATE(AVERAGE(fct_type_defense[multiplier]), dim_pokemon[is_default] = TRUE())
+		formatString: 0.00x
+		displayFolder: Tipos
+		lineageTag: 1b82f966-5559-547e-a122-e473528a691c
+
+	column pokemon_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 5939895b-4756-554f-8492-6f55a828933e
+		summarizeBy: none
+		sourceColumn: pokemon_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column attacking_type
+		dataType: string
+		lineageTag: 4b7ae072-5f7e-5152-bd61-a9066a6ff872
+		summarizeBy: none
+		sourceColumn: attacking_type
+
+		annotation SummarizationSetBy = Automatic
+
+	column multiplier
+		dataType: double
+		formatString: 0.00
+		lineageTag: 207e3aa9-ed08-55e6-bb31-9e8a9c283fd9
+		summarizeBy: none
+		sourceColumn: multiplier
+
+		annotation SummarizationSetBy = Automatic
+
+	partition fct_type_defense = m
+		mode: import
+		source =
+				let
+				    Fonte = Parquet.Document(File.Contents(PastaGold & "\fct_type_defense.parquet"))
+				in
+				    Fonte
+
+	annotation PBI_ResultType = Table
+

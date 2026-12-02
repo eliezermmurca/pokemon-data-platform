@@ -1,0 +1,60 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
+  "name": "card_lend",
+  "position": {
+    "x": 268,
+    "y": 20,
+    "z": 0,
+    "height": 100,
+    "width": 236,
+    "tabOrder": 0
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_pokemon"
+                    }
+                  },
+                  "Property": "% Lendários e Míticos"
+                }
+              },
+              "queryRef": "dim_pokemon.% Lendários e Míticos",
+              "nativeQueryRef": "% Lendários e Míticos"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Lendários e míticos'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

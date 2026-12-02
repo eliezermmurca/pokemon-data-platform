@@ -1,0 +1,108 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "col_categoria",
+  "position": {
+    "x": 20,
+    "y": 20,
+    "z": 0,
+    "height": 330,
+    "width": 620,
+    "tabOrder": 0
+  },
+  "visual": {
+    "visualType": "clusteredColumnChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_pokemon"
+                    }
+                  },
+                  "Property": "category"
+                }
+              },
+              "queryRef": "dim_pokemon.category",
+              "nativeQueryRef": "category",
+              "active": true,
+              "displayName": "Categoria"
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fct_pokemon_stats"
+                    }
+                  },
+                  "Property": "Média Total"
+                }
+              },
+              "queryRef": "fct_pokemon_stats.Média Total",
+              "nativeQueryRef": "Média Total"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fct_pokemon_stats"
+                    }
+                  },
+                  "Property": "Média Índice Ofensivo"
+                }
+              },
+              "queryRef": "fct_pokemon_stats.Média Índice Ofensivo",
+              "nativeQueryRef": "Média Índice Ofensivo"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fct_pokemon_stats"
+                    }
+                  },
+                  "Property": "Média Índice Defensivo"
+                }
+              },
+              "queryRef": "fct_pokemon_stats.Média Índice Defensivo",
+              "nativeQueryRef": "Média Índice Defensivo"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Média de atributos por categoria'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

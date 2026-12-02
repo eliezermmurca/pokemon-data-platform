@@ -1,0 +1,30 @@
+relationship d84952cc-604a-5bb3-a910-68e1bf9c3c9b
+	fromColumn: fct_pokemon_stats.pokemon_id
+	toColumn: dim_pokemon.pokemon_id
+
+relationship 2d3f2567-75a4-57bf-b859-5bdcaa9f8505
+	fromColumn: fct_type_defense.pokemon_id
+	toColumn: dim_pokemon.pokemon_id
+
+relationship acf97b84-502e-525e-ad51-fa437f8b787a
+	fromColumn: fct_evolution.to_pokemon_id
+	toColumn: dim_pokemon.pokemon_id
+
+relationship 2e8d52c8-79fd-59ed-8dd2-270b378fd811
+	crossFilteringBehavior: bothDirections
+	fromColumn: bridge_pokemon_type.pokemon_id
+	toColumn: dim_pokemon.pokemon_id
+
+relationship d028375f-eb00-5563-90b7-89824b633355
+	fromColumn: bridge_pokemon_type.type_id
+	toColumn: dim_type.type_id
+
+relationship 33cb1cd5-a078-52b0-80ef-bdd9ace8ab51
+	crossFilteringBehavior: bothDirections
+	fromColumn: bridge_pokemon_ability.pokemon_id
+	toColumn: dim_pokemon.pokemon_id
+
+relationship 1d06fd25-869c-56d6-9e8d-f40b806caa49
+	fromColumn: bridge_pokemon_ability.ability_id
+	toColumn: dim_ability.ability_id
+

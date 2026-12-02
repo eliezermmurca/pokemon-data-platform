@@ -40,7 +40,7 @@ src/pokemon_platform/
 scripts/            # atalhos PowerShell (servidor Prefect e agendamento)
 sql/                # consultas SQL das camadas silver e gold
 data/               # bronze, silver, gold (gerados, fora do Git)
-bi/                 # arquivos do Power BI
+bi/                 # projeto Power BI (.pbip) e geradores do modelo e do relatório
 docs/               # documentação e diagramas
 tests/              # testes
 ```
@@ -76,4 +76,4 @@ python -m pokemon_platform.orchestration.flows  # execução única
 - [x] Etapa 1: ingestão com dlt ([docs](docs/01-ingestao.md))
 - [x] Etapa 2: transformação e modelagem ([docs](docs/02-transformacao.md))
 - [x] Etapa 3: orquestração com Prefect ([docs](docs/03-orquestracao.md))
-- [ ] Etapa 4: dashboards no Power BI
+- [x] Etapa 4: dashboards no Power BI ([docs](docs/04-powerbi.md))

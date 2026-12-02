@@ -1,0 +1,43 @@
+table dim_type_effectiveness
+	lineageTag: e86a6659-94a4-51fe-a5e5-db317818dcc6
+
+	measure Multiplicador = AVERAGE(dim_type_effectiveness[multiplier])
+		formatString: 0.0x
+		displayFolder: Tipos
+		lineageTag: 64b98e2b-58f7-54c4-864e-64c954307b96
+
+	column attacking_type
+		dataType: string
+		lineageTag: d6bfccb4-615e-55d5-9bb6-935b03a840a4
+		summarizeBy: none
+		sourceColumn: attacking_type
+
+		annotation SummarizationSetBy = Automatic
+
+	column defending_type
+		dataType: string
+		lineageTag: a46988b5-7fc1-5fbf-a319-632bf3423e39
+		summarizeBy: none
+		sourceColumn: defending_type
+
+		annotation SummarizationSetBy = Automatic
+
+	column multiplier
+		dataType: double
+		formatString: 0.00
+		lineageTag: 5f8ddc08-9709-5d84-90d6-0d9786538fa2
+		summarizeBy: none
+		sourceColumn: multiplier
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_type_effectiveness = m
+		mode: import
+		source =
+				let
+				    Fonte = Parquet.Document(File.Contents(PastaGold & "\dim_type_effectiveness.parquet"))
+				in
+				    Fonte
+
+	annotation PBI_ResultType = Table
+

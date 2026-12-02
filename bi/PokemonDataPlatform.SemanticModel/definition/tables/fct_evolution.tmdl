@@ -1,0 +1,122 @@
+table fct_evolution
+	lineageTag: 5c6b5234-1023-5e56-9839-e3592536e163
+
+	measure 'Ganho Médio na Evolução' = AVERAGE(fct_evolution[total_gain])
+		formatString: 0.0
+		displayFolder: Evolução
+		lineageTag: f92af7ae-3de0-5205-b39d-123c949885dc
+
+	column chain_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 251b7245-de97-574f-b019-d24ccfacec90
+		summarizeBy: none
+		sourceColumn: chain_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column stage
+		dataType: int64
+		formatString: 0
+		lineageTag: 35a4560d-ba3d-544b-9de7-6073497cdb55
+		summarizeBy: none
+		sourceColumn: stage
+
+		annotation SummarizationSetBy = Automatic
+
+	column from_species
+		dataType: string
+		lineageTag: 95765227-38c1-50ab-a2fb-0c15080193f7
+		summarizeBy: none
+		sourceColumn: from_species
+
+		annotation SummarizationSetBy = Automatic
+
+	column to_species
+		dataType: string
+		lineageTag: 609e6c25-c62f-5575-b846-bef8807155d2
+		summarizeBy: none
+		sourceColumn: to_species
+
+		annotation SummarizationSetBy = Automatic
+
+	column trigger
+		dataType: string
+		lineageTag: 331a59ca-7252-5bd9-aec5-35c5a631a91d
+		summarizeBy: none
+		sourceColumn: trigger
+
+		annotation SummarizationSetBy = Automatic
+
+	column min_level
+		dataType: int64
+		formatString: 0
+		lineageTag: 6a17509a-b089-5d4d-bf21-0e0af729497e
+		summarizeBy: none
+		sourceColumn: min_level
+
+		annotation SummarizationSetBy = Automatic
+
+	column item
+		dataType: string
+		lineageTag: 05c1e85d-d70d-5881-99d6-afa64c78825d
+		summarizeBy: none
+		sourceColumn: item
+
+		annotation SummarizationSetBy = Automatic
+
+	column from_pokemon_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 409d0787-dec7-5850-a6d5-d1c5054ba36c
+		summarizeBy: none
+		sourceColumn: from_pokemon_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column to_pokemon_id
+		dataType: int64
+		formatString: 0
+		lineageTag: d8109f9f-25df-55c1-8e53-06f08a02cd5e
+		summarizeBy: none
+		sourceColumn: to_pokemon_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column from_total
+		dataType: int64
+		formatString: 0
+		lineageTag: 9d605456-cb79-566d-b765-f83b8e7e97a5
+		summarizeBy: sum
+		sourceColumn: from_total
+
+		annotation SummarizationSetBy = Automatic
+
+	column to_total
+		dataType: int64
+		formatString: 0
+		lineageTag: 6be1b7dc-973d-5b04-8ea0-6a0eee8e73c9
+		summarizeBy: sum
+		sourceColumn: to_total
+
+		annotation SummarizationSetBy = Automatic
+
+	column total_gain
+		dataType: int64
+		formatString: 0
+		lineageTag: a52a7a07-e434-5ea8-87c7-57561acce855
+		summarizeBy: sum
+		sourceColumn: total_gain
+
+		annotation SummarizationSetBy = Automatic
+
+	partition fct_evolution = m
+		mode: import
+		source =
+				let
+				    Fonte = Parquet.Document(File.Contents(PastaGold & "\fct_evolution.parquet"))
+				in
+				    Fonte
+
+	annotation PBI_ResultType = Table
+

@@ -1,0 +1,217 @@
+table fct_pokemon_stats
+	lineageTag: bbdc86fc-c528-54bd-abf2-0a85a0fc2ce2
+
+	measure 'Média Total' = CALCULATE(AVERAGE(fct_pokemon_stats[total]), dim_pokemon[is_default] = TRUE())
+		formatString: 0.0
+		displayFolder: Atributos
+		lineageTag: ed304012-315b-598c-8c7e-aa0802b3c194
+
+	measure 'Média HP' = CALCULATE(AVERAGE(fct_pokemon_stats[hp]), dim_pokemon[is_default] = TRUE())
+		formatString: 0.0
+		displayFolder: Atributos
+		lineageTag: 5fdb1cc0-af68-53d9-bc70-34277a09de18
+
+	measure 'Média Ataque' = CALCULATE(AVERAGE(fct_pokemon_stats[attack]), dim_pokemon[is_default] = TRUE())
+		formatString: 0.0
+		displayFolder: Atributos
+		lineageTag: 0ba509be-d22d-57e6-a806-ed269d0d4e11
+
+	measure 'Média Defesa' = CALCULATE(AVERAGE(fct_pokemon_stats[defense]), dim_pokemon[is_default] = TRUE())
+		formatString: 0.0
+		displayFolder: Atributos
+		lineageTag: 72e956b8-0a4b-55c1-aa22-d4ec4f37e67b
+
+	measure 'Média Ataque Especial' = CALCULATE(AVERAGE(fct_pokemon_stats[sp_attack]), dim_pokemon[is_default] = TRUE())
+		formatString: 0.0
+		displayFolder: Atributos
+		lineageTag: d9526e17-a8b5-520d-bb8b-5e09f6cfb0fb
+
+	measure 'Média Defesa Especial' = CALCULATE(AVERAGE(fct_pokemon_stats[sp_defense]), dim_pokemon[is_default] = TRUE())
+		formatString: 0.0
+		displayFolder: Atributos
+		lineageTag: 071507d5-19fa-5555-bc9f-b4c6ff444eb7
+
+	measure 'Média Velocidade' = CALCULATE(AVERAGE(fct_pokemon_stats[speed]), dim_pokemon[is_default] = TRUE())
+		formatString: 0.0
+		displayFolder: Atributos
+		lineageTag: 7b2af851-e5ec-53e2-8b90-d3cf61de65e0
+
+	measure 'Maior Total' = CALCULATE(MAX(fct_pokemon_stats[total]), dim_pokemon[is_default] = TRUE())
+		formatString: #,0
+		displayFolder: Atributos
+		lineageTag: 718d2a40-cac9-5aa7-b357-33a47881c632
+
+	measure 'Média Índice Ofensivo' = CALCULATE(AVERAGE(fct_pokemon_stats[offensive_score]), dim_pokemon[is_default] = TRUE())
+		formatString: 0.0
+		displayFolder: Índices
+		lineageTag: ffb298fc-cd35-5f69-9417-f3819fe846f3
+
+	measure 'Média Índice Defensivo' = CALCULATE(AVERAGE(fct_pokemon_stats[defensive_score]), dim_pokemon[is_default] = TRUE())
+		formatString: 0.0
+		displayFolder: Índices
+		lineageTag: 21c07098-3b1b-5c07-a911-37bb4f96125b
+
+	measure 'Média Fraquezas' = CALCULATE(AVERAGE(fct_pokemon_stats[weaknesses]), dim_pokemon[is_default] = TRUE())
+		formatString: 0.0
+		displayFolder: Índices
+		lineageTag: ab89bd99-6a2e-5a60-83b3-de2938b830f3
+
+	measure 'Média Resistências' = CALCULATE(AVERAGE(fct_pokemon_stats[resistances]), dim_pokemon[is_default] = TRUE())
+		formatString: 0.0
+		displayFolder: Índices
+		lineageTag: a8c4dda6-54b3-5698-8664-c60666cd9239
+
+	column pokemon_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 9ad143bc-b419-5c71-b2e6-19bc13eab53a
+		summarizeBy: none
+		sourceColumn: pokemon_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column hp
+		dataType: int64
+		formatString: 0
+		lineageTag: 508b4ba4-607e-509a-a617-464cd3be2c60
+		summarizeBy: sum
+		sourceColumn: hp
+
+		annotation SummarizationSetBy = Automatic
+
+	column attack
+		dataType: int64
+		formatString: 0
+		lineageTag: 4c251eb1-7576-56d1-ba51-16b15291279c
+		summarizeBy: sum
+		sourceColumn: attack
+
+		annotation SummarizationSetBy = Automatic
+
+	column defense
+		dataType: int64
+		formatString: 0
+		lineageTag: 89cbc6df-a036-5d77-b875-fbdc6d3b4bbd
+		summarizeBy: sum
+		sourceColumn: defense
+
+		annotation SummarizationSetBy = Automatic
+
+	column sp_attack
+		dataType: int64
+		formatString: 0
+		lineageTag: b366ff88-cdf1-5dd1-84d0-376d8e16976f
+		summarizeBy: sum
+		sourceColumn: sp_attack
+
+		annotation SummarizationSetBy = Automatic
+
+	column sp_defense
+		dataType: int64
+		formatString: 0
+		lineageTag: 34316676-377f-5d0a-a35c-e441da1f56d3
+		summarizeBy: sum
+		sourceColumn: sp_defense
+
+		annotation SummarizationSetBy = Automatic
+
+	column speed
+		dataType: int64
+		formatString: 0
+		lineageTag: 9fdc049b-ba8f-5e5a-bb92-07043b7bd523
+		summarizeBy: sum
+		sourceColumn: speed
+
+		annotation SummarizationSetBy = Automatic
+
+	column total
+		dataType: int64
+		formatString: 0
+		lineageTag: 13baed40-1f0c-5548-9237-5233b8e1bed0
+		summarizeBy: sum
+		sourceColumn: total
+
+		annotation SummarizationSetBy = Automatic
+
+	column offensive_score
+		dataType: int64
+		formatString: 0
+		lineageTag: bb503648-27fc-517a-932c-b9045d14596b
+		summarizeBy: sum
+		sourceColumn: offensive_score
+
+		annotation SummarizationSetBy = Automatic
+
+	column defensive_score
+		dataType: int64
+		formatString: 0
+		lineageTag: d0bb5d72-a0b4-553c-afc0-a16ed1de8ade
+		summarizeBy: sum
+		sourceColumn: defensive_score
+
+		annotation SummarizationSetBy = Automatic
+
+	column weaknesses
+		dataType: int64
+		formatString: 0
+		lineageTag: 6ad2bbef-6a3c-5daf-8d45-35d7e4ac872b
+		summarizeBy: sum
+		sourceColumn: weaknesses
+
+		annotation SummarizationSetBy = Automatic
+
+	column resistances
+		dataType: int64
+		formatString: 0
+		lineageTag: 39a10d37-00ba-5f81-9632-67df7edb9717
+		summarizeBy: sum
+		sourceColumn: resistances
+
+		annotation SummarizationSetBy = Automatic
+
+	column immunities
+		dataType: int64
+		formatString: 0
+		lineageTag: c15f693a-973a-5182-91ee-a0f523612998
+		summarizeBy: sum
+		sourceColumn: immunities
+
+		annotation SummarizationSetBy = Automatic
+
+	column rank_total
+		dataType: int64
+		formatString: 0
+		lineageTag: 08ff733c-4b15-5622-b50e-8d8e8180ed71
+		summarizeBy: none
+		sourceColumn: rank_total
+
+		annotation SummarizationSetBy = Automatic
+
+	column rank_offensive
+		dataType: int64
+		formatString: 0
+		lineageTag: 8036d531-3ce1-5484-b5dc-2afd8dc5c954
+		summarizeBy: none
+		sourceColumn: rank_offensive
+
+		annotation SummarizationSetBy = Automatic
+
+	column rank_defensive
+		dataType: int64
+		formatString: 0
+		lineageTag: c978796c-a6be-5cf4-85b3-9ebb89f45ebb
+		summarizeBy: none
+		sourceColumn: rank_defensive
+
+		annotation SummarizationSetBy = Automatic
+
+	partition fct_pokemon_stats = m
+		mode: import
+		source =
+				let
+				    Fonte = Parquet.Document(File.Contents(PastaGold & "\fct_pokemon_stats.parquet"))
+				in
+				    Fonte
+
+	annotation PBI_ResultType = Table
+
