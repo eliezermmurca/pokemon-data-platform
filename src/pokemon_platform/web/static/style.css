@@ -290,3 +290,15 @@ ul.notes { margin: 6px 0 0; padding-left: 18px; font-size: .82rem; color: var(--
 .hp-bar { height: 100%; background: #22c55e; transition: width .4s; }
 .hp-bar.yellow { background: #eab308; } .hp-bar.red { background: #ef4444; }
 ol.log { margin: 4px 0 0; padding-left: 18px; font-size: .82rem; max-height: 150px; overflow: auto; width: 100%; }
+
+/* Calculadora: resumo da ficha do atacante */
+.atk-ficha { margin-top: .5rem; border-top: 1px solid var(--border, #ddd); padding-top: .5rem; }
+.atk-ficha .af-head { display: flex; gap: .5rem; align-items: center; }
+.atk-ficha .af-head img { width: 56px; height: 56px; image-rendering: pixelated; }
+.atk-ficha img.item { width: 20px; height: 20px; vertical-align: middle; }
+.atk-ficha .af-stats { border-collapse: collapse; width: 100%; }
+.atk-ficha .af-stats th, .atk-ficha .af-stats td { padding: .1rem .35rem; text-align: right; }
+.atk-ficha .af-stats td:first-child { text-align: left; }
+.atk-ficha .af-stats tr.used { background: rgba(255, 196, 0, .18); font-weight: 600; }
+/* O atributo hidden precisa vencer regras como "label { display: flex }" */
+[hidden] { display: none !important; }

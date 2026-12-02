@@ -382,7 +382,7 @@ calcCard.innerHTML = `
       <label id="cPowWrap" hidden>Poder (variável) <input id="cPow" type="number" min="1" max="300" class="num-in" value="60"></label>
       <label>Estágio de ataque <select id="cAStage">${stageOpts(0)}</select></label>
       <label class="check"><input type="checkbox" id="cBurn"> Queimado</label>
-      <p class="muted small" id="cAtkInfo"></p>
+      <div id="cAtkInfo" class="atk-ficha"></div>
     </fieldset>
     <fieldset><legend>Alvo</legend>
       <label>Pokémon <input id="cTgt" list="lTgt" type="search" placeholder="vazio = dummy de treino"></label>
@@ -463,7 +463,10 @@ async function calcMoves() {
   calcRun();
 }
 function testMove(moveId) {          // botão "Testar" ao lado de cada golpe da ficha
-  cAtk.value = sel; calcMoves().then(() => { cMove.value = moveId; calcRun(); calcCard.scrollIntoView({behavior: "smooth"}); });
+  // Leva a ficha inteira para o teste: o Pokémon em edição vira o atacante e os ajustes
+  // temporários da batalha (estágio, queimadura) voltam ao padrão.
+  cAtk.value = sel; cAStage.value = "0"; cBurn.checked = false;
+  calcMoves().then(() => { cMove.value = moveId; calcRun(); calcCard.scrollIntoView({behavior: "smooth"}); });
 }
 
 function target() {
@@ -486,6 +489,25 @@ function target() {
           hpNow: tgt.hpNow, name, sprite: sprite_};
 }
 
+// Resumo da ficha usada no cálculo: tudo o que entra na fórmula vem daqui.
+function atkFicha(s, d, atk, ab, m) {
+  const p = byId.get(s.id), nat = nature(s), it = item(s);
+  const used = m.damage_class_pt === "Especial" ? 3 : 1;      // atributo de ataque usado pelo golpe
+  const rows = STAT_SHORT.map((lbl, i) => {
+    const mark = nat.is_neutral ? "" : nat.aumenta === STAT_LABELS[i] ? " ▲" : nat.diminui === STAT_LABELS[i] ? " ▼" : "";
+    return `<tr class="${i === used ? "used" : ""}"><td>${lbl}${mark}</td><td>${d.atributos[i].base_stat}</td>
+      <td>${s.ivs[i]}</td><td>${s.evs[i]}</td><td><b>${atk.stats[i]}</b></td></tr>`;
+  }).join("");
+  return `<div class="af-head"><img src="${esc(sprite(p, s.shiny))}" alt="">
+      <div><b>${esc(s.nick || p.n)}</b>${s.shiny ? ' <span class="star">★</span>' : ""} <span class="muted">Nv. ${s.level}</span><br>
+      ${badge(p.t1)}${badge(p.t2)}</div></div>
+    <p class="small"><b>Natureza:</b> ${esc(nat.nature_display)}${nat.is_neutral ? " (neutra)" : ` (+${esc(nat.aumenta)}, −${esc(nat.diminui)})`}<br>
+      <b>Habilidade:</b> ${esc(ab || "—")}<br>
+      <b>Item:</b> ${it ? `${it.s ? `<img class="item" src="${esc(it.s)}" alt="">` : ""}${esc(it.n)}` : "nenhum"}</p>
+    <table class="af-stats small"><thead><tr><th></th><th>Base</th><th>IV</th><th>EV</th><th>Final</th></tr></thead><tbody>${rows}</tbody></table>
+    <p class="muted small">Dados da ficha. Mudanças na ficha atualizam o cálculo na hora.</p>`;
+}
+
 let last = null;                     // último cálculo (usado pelo botão do dummy)
 async function calcRun() {
   const s = team().slots[+cAtk.value];
@@ -498,7 +520,7 @@ async function calcRun() {
   const ab = d.habilidades.find(h => h.ability_id === s.ability)?.ability_display || "";
   const atk = {level: s.level, stats: finalStats(s, d), types: [byId.get(s.id).t1, byId.get(s.id).t2].filter(Boolean),
                ability: ab, item: item(s)?.n || "", stage: +cAStage.value, burned: cBurn.checked};
-  cAtkInfo.textContent = `Nv. ${s.level} · ${ab || "sem habilidade"} · ${atk.item || "sem item"} · Atq ${atk.stats[1]} / Atq. Esp. ${atk.stats[3]}`;
+  cAtkInfo.innerHTML = atkFicha(s, d, atk, ab, m);
   const move = {name: m.move_name, type: m.type_name, cls: m.damage_class_pt, power: m.power || (+cPow.value || 0)};
   const r = DMG.calc(atk, def, move, {crit: cCrit.checked, weather: cWeather.value, screen: cScreen.checked, matrix});
   last = {r, m, def};

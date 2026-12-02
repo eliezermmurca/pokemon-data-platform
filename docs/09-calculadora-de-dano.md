@@ -88,8 +88,9 @@ Golpes com poder variável (por exemplo Low Kick, Gyro Ball ou Eruption) não t�
 
 ## 3. Calculadora na tela de times
 
-- Cada golpe de dano na ficha ganha o botão **"Testar dano"**. Ele abre a calculadora já com aquele Pokémon e aquele golpe.
-- **Atacante:** usa os atributos calculados da ficha (nível, IVs, EVs, natureza, habilidade e item). Dá para mudar o estágio de ataque e marcar queimadura.
+- Cada golpe de dano na ficha ganha o botão **"Testar dano"**. Ele abre a calculadora com aquele Pokémon e aquele golpe, levando **a ficha inteira** para o teste. Estágio de ataque e queimadura voltam ao padrão, porque são ajustes da batalha e não da ficha.
+- **Atacante:** a função `atkFicha` mostra o resumo da ficha usada no cálculo: sprite (shiny se marcado), nível, tipos, natureza com o atributo que sobe (▲) e o que desce (▼), habilidade, item e a tabela Base / IV / EV / Final. A linha do atributo usado pelo golpe (Ataque ou Ataque Especial) fica destacada. Qualquer mudança na ficha recalcula na hora, porque `renderSlots` chama `calcRefresh`, que lê o time salvo.
+- Dá para mudar o estágio de ataque e marcar queimadura para simular a batalha.
 - **Alvo:** pode ser qualquer Pokémon da Pokédex, digitado na busca, com nível, EVs de HP/Def/SpD, natureza, habilidade e item. Deixando a busca vazia, o alvo é o **dummy**.
 - **Campo:** crítico, clima (sol/chuva) e telas (Reflect/Light Screen).
 - **Resultado:** faixa de dano, porcentagem, barra visual, efetividade, chance de nocaute, os 16 valores e notas explicando cada modificador aplicado. Um alvo imune mostra **"Não afeta"**.
