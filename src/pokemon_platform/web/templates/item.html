@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "_macros.html" import type_badge with context %}
+{% set i = d.info %}
+{% block title %}{{ i.item_display }} · Itens{% endblock %}
+{% block content %}
+<a class="back" href="/itens">← Itens</a>
+<section class="card hero">
+  {% if i.sprite_url %}<img class="item-big" src="{{ i.sprite_url }}" alt="{{ i.item_display }}">{% endif %}
+  <div>
+    <h1>{{ i.item_display }}</h1>
+    <p>{{ i.short_effect or '' }}</p>
+    {% if i.flavor_text %}<p class="flavor">{{ i.flavor_text }}</p>{% endif %}
+    <dl class="facts">
+      <div><dt>Categoria</dt><dd>{{ i.category_display or '-' }}</dd></div>
+      <div><dt>Bolso</dt><dd>{{ i.pocket_pt or '-' }}</dd></div>
+      <div><dt>Poder (Fling)</dt><dd>{{ i.fling_power or '-' }}</dd></div>
+      <div><dt>Atributos</dt><dd>{{ i.attributes or '-' }}</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Pokémon selvagens que podem segurar <span class="muted">({{ d.seguram|length }})</span></h2>
+  <div class="forms">
+    {% for p in d.seguram %}
+    <a class="mon small" href="/pokemon/{{ p.pokemon_id }}">
+      <img src="{{ p.sprite_url }}" alt="" loading="lazy"><strong>{{ p.display_name }}</strong>
+      <span class="types">{{ type_badge(p.primary_type) }}{{ type_badge(p.secondary_type) }}</span>
+    </a>
+    {% else %}
+    <p class="muted">Nenhum Pokémon selvagem segura este item.</p>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

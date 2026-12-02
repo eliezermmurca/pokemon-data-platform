@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "_macros.html" import type_badge with context %}
+{% set i = d.info %}
+{% block title %}{{ i.ability_display }} · Habilidades{% endblock %}
+{% block content %}
+<a class="back" href="/habilidades">← Habilidades</a>
+<section class="card">
+  <h1>{{ i.ability_display }}</h1>
+  <p>{{ i.short_effect or '' }}</p>
+  <dl class="facts"><div><dt>Geração</dt><dd>{{ i.generation_number or '-' }}</dd></div></dl>
+</section>
+
+<section class="card">
+  <div class="page-head">
+    <h2>Pokémon com esta habilidade <span class="muted" id="count"></span></h2>
+    <div class="filters tight">
+      <select id="fOculta"><option value="">Normal ou oculta</option><option value="Normal">Só normal</option><option value="Oculta">Só oculta</option></select>
+      <label class="toggle"><input type="checkbox" id="fFormas"><span class="slider"></span> Incluir formas alternativas</label>
+    </div>
+  </div>
+  <section class="dex" id="grid"></section>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const MON = {{ d.pokemon | tojson }};
+fFormas.checked = urlState.get("formas") === "1";
+fOculta.value = urlState.get("oculta");
+[fFormas, fOculta].forEach(el => el.addEventListener("change", apply));
+function apply() {
+  const rows = MON.filter(p => (fFormas.checked || p.is_default) && (!fOculta.value || p.hidden_label === fOculta.value));
+  count.textContent = `(${rows.length})`;
+  grid.innerHTML = rows.map(p => `<a class="mon" href="/pokemon/${p.pokemon_id}">
+    <span class="num">#${String(p.species_id).padStart(4, "0")}</span>
+    <img src="${esc(p.sprite_url)}" alt="" loading="lazy"><strong>${esc(p.display_name)}</strong>
+    <span class="types">${badge(p.primary_type)}${badge(p.secondary_type)}</span>
+    <span class="muted small">Total ${p.total}${p.hidden_label === "Oculta" ? ' · <span class="tag">oculta</span>' : ""}</span></a>`).join("")
+    || '<p class="muted">Nenhum Pokémon com esses filtros.</p>';
+  urlState.set({formas: fFormas.checked, oculta: fOculta.value});
+}
+apply();
+</script>
+{% endblock %}

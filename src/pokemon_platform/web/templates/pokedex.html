@@ -1,41 +1,177 @@
 {% extends "base.html" %}
-{% from "_macros.html" import forms_toggle, type_badge, type_select, generation_select with context %}
 {% block title %}Pokédex · Pokémon Data Platform{% endblock %}
 {% block content %}
-<div class="page-head"><h1>Pokédex</h1><span class="muted">{{ result.total }} resultado(s)</span></div>
+<div class="page-head">
+  <h1>Pokédex <span class="muted" id="count"></span></h1>
+  <div class="filters tight">
+    <label class="toggle"><input type="checkbox" id="fFormas"><span class="slider"></span> Incluir formas alternativas</label>
+    <button type="button" class="ghost" id="btnClear">Limpar filtros</button>
+  </div>
+</div>
 
-<form class="filters">
-  <input type="search" name="busca" value="{{ filtros.busca }}" placeholder="Nome ou número (ex.: pikachu, 25)">
-  {{ type_select(filtros.tipo) }}
-  {{ generation_select(geracoes, filtros.geracao) }}
-  <select name="categoria" onchange="this.form.submit()">
-    <option value="">Todas as categorias</option>
-    {% for c in categorias %}<option {{ 'selected' if c == filtros.categoria }}>{{ c }}</option>{% endfor %}
-  </select>
-  <button type="submit">Buscar</button>
-  {{ forms_toggle(formas) }}
-</form>
+<section class="card filters-card">
+  <div class="filters">
+    <input id="fBusca" type="search" placeholder="Nome ou número (ex.: pikachu, 25)..." autofocus>
+    <select id="fSort">
+      <option value="num">Ordenar: número</option><option value="nome">Nome (A-Z)</option>
+      <option value="6">Total de atributos</option><option value="0">HP</option><option value="1">Ataque</option>
+      <option value="2">Defesa</option><option value="3">Atq. Esp.</option><option value="4">Def. Esp.</option>
+      <option value="5">Velocidade</option>
+    </select>
+  </div>
+  <div class="frow"><span class="flabel">Tipos</span><div id="fTipos"></div></div>
+  <div class="frow"><span class="flabel"></span>
+    <div class="seg" id="fModo">
+      <label><input type="radio" name="modo" value="qualquer" checked> Tem <b>algum</b> dos tipos</label>
+      <label><input type="radio" name="modo" value="todos"> Tem <b>todos</b> (combinação)</label>
+      <label><input type="radio" name="modo" value="exato"> <b>Exatamente</b> esses tipos</label>
+    </div>
+  </div>
+  <div class="frow"><span class="flabel">Gerações</span><div id="fGer"></div></div>
+  <div class="frow"><span class="flabel"></span>
+    <div class="seg" id="fGerBase">
+      <label><input type="radio" name="gerbase" value="forma" checked> Geração em que <b>a forma</b> estreou</label>
+      <label><input type="radio" name="gerbase" value="especie"> Geração da <b>espécie</b></label>
+      <label class="check"><input type="checkbox" id="fTardias"> Só formas que estrearam <b>depois</b> da espécie</label>
+    </div>
+  </div>
+  <div class="frow"><span class="flabel">Categoria</span><div id="fCat"></div></div>
 
-<section class="dex">
-  {% for p in result.itens %}
-  <a class="mon" href="/pokemon/{{ p.pokemon_id }}">
-    <span class="num">#{{ "%04d"|format(p.species_id) }}</span>
-    <img src="{{ p.sprite_url }}" alt="{{ p.display_name }}" loading="lazy">
-    <strong>{{ p.display_name }}</strong>
-    <span class="types">{{ type_badge(p.primary_type) }}{{ type_badge(p.secondary_type) }}</span>
-    <span class="muted small">Total {{ p.total }}{% if p.form_label == 'Alternativa' %} · forma alternativa{% endif %}</span>
-  </a>
-  {% else %}
-  <p class="muted">Nenhum Pokémon encontrado com esses filtros.</p>
-  {% endfor %}
+  <details id="adv">
+    <summary>Filtros avançados <span class="muted small" id="advCount"></span></summary>
+    <div class="frow"><span class="flabel">Habilidade</span>
+      <input id="fHab" list="lHab" type="search" placeholder="Digite uma habilidade (ex.: levitate)...">
+      <datalist id="lHab"></datalist>
+    </div>
+    <div class="frow"><span class="flabel">Atributos</span>
+      <div class="stats-grid" id="fStats"></div>
+    </div>
+    <div class="frow"><span class="flabel">Fraco a</span><div id="fFraco"></div></div>
+    <div class="frow"><span class="flabel">Resiste a</span><div id="fResiste"></div></div>
+    <div class="frow"><span class="flabel">Imune a</span><div id="fImune"></div></div>
+    <p class="muted small">Fraco = recebe 2x ou 4x · Resiste = recebe ½x ou ¼x · Imune = recebe 0x. Marcando vários, o Pokémon precisa atender a todos.
+      O cálculo considera só os tipos (habilidades como Levitate não entram).</p>
+  </details>
 </section>
 
-{% if pages > 1 %}
-{% set q = request.query_params %}
-<nav class="pager">
-  {% if result.pagina > 1 %}<a href="?{{ q | urlencode_page(result.pagina - 1) }}">← Anterior</a>{% endif %}
-  <span>Página {{ result.pagina }} de {{ pages }}</span>
-  {% if result.pagina < pages %}<a href="?{{ q | urlencode_page(result.pagina + 1) }}">Próxima →</a>{% endif %}
-</nav>
-{% endif %}
+<section class="dex" id="grid"></section>
+<div class="pager"><button type="button" class="ghost" id="btnMore" hidden>Mostrar mais</button></div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const DEX = {{ dex | tojson }};
+const GERACOES = {{ geracoes | tojson }};
+const CATEGORIAS = {{ categorias | tojson }};
+const STAT_LABELS = ["HP", "Ataque", "Defesa", "Atq. Esp.", "Def. Esp.", "Velocidade", "Total"];
+const tIdx = Object.fromEntries(DEX.tipos.map((t, i) => [t, i]));    // tipo -> posição em dm
+const habName = Object.fromEntries(DEX.habilidades.map(h => [h.id, h.n]));
+const PAGE = 120;
+let shown = PAGE;
+
+// ---- monta os controles a partir do estado da URL
+const S = k => urlState.get(k), L = k => urlState.list(k);
+fBusca.value = S("busca");
+fSort.value = S("ordem") || "num";
+fFormas.checked = S("formas") === "1";
+document.querySelector(`[name=modo][value="${S("modo") || "qualquer"}"]`).checked = true;
+document.querySelector(`[name=gerbase][value="${S("gerbase") || "forma"}"]`).checked = true;
+fTardias.checked = S("tardias") === "1";
+fHab.value = S("hab");
+lHab.innerHTML = DEX.habilidades.map(h => `<option value="${esc(h.n)}">`).join("");
+
+const update = () => { shown = PAGE; apply(); };
+const cTipos = typeChips(fTipos, update, L("tipos"));
+const cGer = chips(fGer, GERACOES.map(g => ({value: g, label: "Ger. " + g})), update, L("ger"));
+const cCat = chips(fCat, CATEGORIAS.map(c => ({value: c, label: c})), update, L("cat"));
+const cFraco = typeChips(fFraco, update, L("fraco"));
+const cResiste = typeChips(fResiste, update, L("resiste"));
+const cImune = typeChips(fImune, update, L("imune"));
+
+const statMin = S("min").split(","), statMax = S("max").split(",");   // posições 0..6 (vazios contam)
+fStats.innerHTML = STAT_LABELS.map((s, i) => `<label>${s}
+  <span><input type="number" min="0" max="999" placeholder="mín" data-i="${i}" data-k="min" value="${esc(statMin[i] || "")}">
+  – <input type="number" min="0" max="999" placeholder="máx" data-i="${i}" data-k="max" value="${esc(statMax[i] || "")}"></span></label>`).join("");
+const statInputs = k => [...fStats.querySelectorAll(`input[data-k=${k}]`)].map(i => i.value === "" ? null : +i.value);
+
+[fBusca, fHab].forEach(el => el.addEventListener("input", debounce(update)));
+fStats.addEventListener("input", debounce(update, 250));
+[fSort, fFormas, fTardias].forEach(el => el.addEventListener("change", update));
+document.querySelectorAll("[name=modo],[name=gerbase]").forEach(el => el.addEventListener("change", update));
+btnMore.onclick = () => { shown += PAGE; apply(); };
+btnClear.onclick = () => { history.replaceState(null, "", location.pathname); location.reload(); };
+if (["hab", "min", "max", "fraco", "resiste", "imune"].some(k => S(k))) adv.open = true;
+
+// ---- filtro: tudo em memória, roda a cada alteração
+function apply() {
+  const q = norm(fBusca.value.trim());
+  const tipos = cTipos.get(), modo = document.querySelector("[name=modo]:checked").value;
+  const gers = cGer.get().map(Number), gerBase = document.querySelector("[name=gerbase]:checked").value;
+  const cats = cCat.get(), formas = fFormas.checked, tardias = fTardias.checked;
+  const fraco = cFraco.get().map(t => tIdx[t]), resiste = cResiste.get().map(t => tIdx[t]), imune = cImune.get().map(t => tIdx[t]);
+  const mins = statInputs("min"), maxs = statInputs("max");
+  // Habilidade: nome exato, ou todas que contêm o texto digitado
+  const hq = norm(fHab.value.trim());
+  const habIds = hq ? new Set(DEX.habilidades.filter(h => norm(h.n) === hq).map(h => h.id)) : null;
+  if (habIds && !habIds.size) DEX.habilidades.filter(h => norm(h.n).includes(hq)).forEach(h => habIds.add(h.id));
+
+  const rows = DEX.pokemon.filter(p => {
+    if (!formas && !p.d && !tardias) return false;
+    if (tardias && !(p.fg > p.g)) return false;
+    if (q && !(norm(p.n).includes(q) || String(p.sp) === q)) return false;
+    if (tipos.length) {
+      const own = [p.t1, p.t2].filter(Boolean);
+      const hits = tipos.filter(t => own.includes(t)).length;
+      if (modo === "qualquer" && !hits) return false;
+      if (modo === "todos" && hits < tipos.length) return false;
+      if (modo === "exato" && (hits < tipos.length || own.length !== tipos.length)) return false;
+    }
+    if (gers.length && !gers.includes(gerBase === "forma" ? p.fg : p.g)) return false;
+    if (cats.length && !cats.includes(p.c)) return false;
+    if (habIds && !p.ab.some(a => habIds.has(a))) return false;
+    for (let i = 0; i < 7; i++) {
+      if (mins[i] !== null && p.st[i] < mins[i]) return false;
+      if (maxs[i] !== null && p.st[i] > maxs[i]) return false;
+    }
+    if (fraco.some(i => !(p.dm[i] > 1))) return false;
+    if (resiste.some(i => !(p.dm[i] > 0 && p.dm[i] < 1))) return false;
+    if (imune.some(i => p.dm[i] !== 0)) return false;
+    return true;
+  });
+
+  const ord = fSort.value;
+  if (ord === "nome") rows.sort((a, b) => a.n.localeCompare(b.n, "pt-BR"));
+  else if (ord !== "num") rows.sort((a, b) => b.st[+ord] - a.st[+ord] || a.sp - b.sp);
+
+  count.textContent = `(${rows.length})`;
+  const advN = [fHab.value, ...mins, ...maxs].filter(v => v !== null && v !== "").length
+    + cFraco.get().length + cResiste.get().length + cImune.get().length;
+  advCount.textContent = advN ? `· ${advN} ativo(s)` : "";
+  render(rows, ord);
+  urlState.set({busca: fBusca.value.trim(), tipos, modo: modo === "qualquer" ? "" : modo, ger: gers,
+    gerbase: gerBase === "forma" ? "" : gerBase, tardias, cat: cats, formas, hab: fHab.value.trim(),
+    min: mins.some(v => v !== null) ? mins.map(v => v ?? "") : "", max: maxs.some(v => v !== null) ? maxs.map(v => v ?? "") : "",
+    fraco: cFraco.get(), resiste: cResiste.get(), imune: cImune.get(), ordem: ord === "num" ? "" : ord});
+}
+
+function render(rows, ord) {
+  const statPos = ord !== "num" && ord !== "nome" ? +ord : 6;
+  grid.innerHTML = rows.slice(0, shown).map(p => {
+    const gen = p.fg !== p.g
+      ? `<span class="gen late" title="A espécie é da geração ${p.g}; esta forma estreou na geração ${p.fg}">Ger. ${p.g} · forma da Ger. ${p.fg}</span>`
+      : `<span class="gen">Ger. ${p.g}</span>`;
+    return `<a class="mon" href="/pokemon/${p.id}">
+      <span class="num">#${String(p.sp).padStart(4, "0")}</span>
+      <img src="${esc(p.s)}" alt="${esc(p.n)}" loading="lazy">
+      <strong>${esc(p.n)}</strong>
+      <span class="types">${badge(p.t1)}${badge(p.t2)}</span>
+      ${gen}
+      <span class="muted small">${STAT_LABELS[statPos]}: <b>${p.st[statPos]}</b>${p.c !== "Comum" ? " · " + esc(p.c) : ""}</span>
+    </a>`;
+  }).join("") || '<p class="muted">Nenhum Pokémon com esses filtros.</p>';
+  btnMore.hidden = rows.length <= shown;
+  btnMore.textContent = `Mostrar mais (${rows.length - shown} restantes)`;
+}
+apply();
+</script>
 {% endblock %}

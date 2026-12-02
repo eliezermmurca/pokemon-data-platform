@@ -239,6 +239,117 @@ def build_pokemon_moves(pokemon_moves: pl.DataFrame, moves: pl.DataFrame) -> pl.
     )
 
 
+# Efeito de status causado pelo golpe (bloco "meta" da API) -> português.
+AILMENT_PT = {
+    "paralysis": "Paralisia",
+    "poison": "Envenenamento",
+    "burn": "Queimadura",
+    "sleep": "Sono",
+    "freeze": "Congelamento",
+    "confusion": "Confusão",
+    "infatuation": "Paixão",
+    "trap": "Aprisionamento",
+    "nightmare": "Pesadelo",
+    "torment": "Tormento",
+    "disable": "Desabilitar",
+    "yawn": "Bocejo (sono)",
+    "heal-block": "Bloqueio de cura",
+    "no-type-immunity": "Anula imunidade",
+    "leech-seed": "Drenar (semente)",
+    "embargo": "Embargo",
+    "perish-song": "Canção da morte",
+    "ingrain": "Enraizar",
+    "silence": "Silêncio",
+    "tar-shot": "Piche",
+}
+
+# "Família" do golpe pelo NOME (a PokéAPI não traz marcações como "soco" ou
+# "chute"). Ordem importa: vale a primeira família cujo termo aparece no nome.
+MOVE_FAMILIES = [
+    ("Soco", ["punch"]),
+    ("Chute", ["kick", "stomp"]),
+    ("Mordida", ["bite", "fang", "crunch", "jaw"]),
+    ("Garra / Corte", ["claw", "slash", "cut", "scratch", "blade", "sword"]),
+    ("Cabeçada", ["head", "horn", "skull"]),
+    ("Raio", ["beam", "ray"]),
+    ("Pulso / Aura", ["pulse", "aura", "sphere"]),
+    ("Som", ["song", "sing", "roar", "howl", "screech", "voice", "noise", "chant", "growl", "echo"]),
+    ("Dança", ["dance"]),
+    ("Pó / Esporo", ["powder", "spore"]),
+    ("Bomba / Explosão", ["bomb", "explosion", "destruct", "blast", "burst"]),
+    ("Chicote / Tentáculo", ["whip", "wrap", "bind", "vine"]),
+    ("Proteção", ["protect", "detect", "shield", "guard", "wall", "screen"]),
+]
+
+
+def move_family(name: str) -> str | None:
+    tokens = name.split("-")
+    for family, terms in MOVE_FAMILIES:
+        if any(term in token for token in tokens for term in terms):
+            return family
+    return None
+
+
+def build_move_meta(moves: pl.DataFrame) -> pl.DataFrame:
+    """Colunas derivadas do bloco meta: efeito em português, família e marcações."""
+    return moves.with_columns(
+        ailment_pt=pl.col("ailment").replace_strict(AILMENT_PT, default=None, return_dtype=pl.Utf8),
+        family=pl.col("move_name").map_elements(move_family, return_dtype=pl.Utf8),
+        causes_flinch=pl.col("flinch_chance").fill_null(0) > 0,
+        drains=pl.col("drain").fill_null(0) > 0,
+        heals=pl.col("healing").fill_null(0) > 0,
+        recoil=pl.col("drain").fill_null(0) < 0,
+        high_crit=pl.col("crit_rate").fill_null(0) > 0,
+        multi_hit=pl.col("max_hits").fill_null(0) > 1,
+    )
+
+
+def build_pokemon_forms(forms: pl.DataFrame, version_groups: pl.DataFrame) -> pl.DataFrame:
+    """Uma linha por Pokémon (pokemon_id) com a geração em que a forma estreou.
+
+    Um Pokémon pode ter várias formas cosméticas (ex.: Unown A-Z); usamos a forma
+    padrão dele. A geração vem do jogo (version_group) da forma."""
+    vg = version_groups.select(
+        pl.col("name").alias("version_group"),
+        generation_number("generation").alias("form_generation"),
+    )
+    return (
+        forms.sort("is_default", "id", descending=[True, False])
+        .unique("pokemon_id", keep="first")
+        .join(vg, on="version_group", how="left")
+        .select(
+            "pokemon_id", pl.col("id").alias("form_id"), "form_name", "is_mega",
+            "is_battle_only", "version_group", "form_generation",
+        )
+        .sort("pokemon_id")
+    )
+
+
+POCKET_PT = {
+    "misc": "Diversos", "medicine": "Remédios", "pokeballs": "Pokébolas",
+    "machines": "Máquinas (TM/TR)", "berries": "Frutas", "mail": "Cartas",
+    "battle": "Batalha", "key": "Itens-chave",
+}
+
+
+def build_items(items: pl.DataFrame, categories: pl.DataFrame) -> pl.DataFrame:
+    cats = categories.select(
+        pl.col("name").alias("category"),
+        pl.col("pocket").replace_strict(POCKET_PT, default="Outros", return_dtype=pl.Utf8)
+        .alias("pocket_pt"),
+    )
+    return (
+        items.rename({"id": "item_id", "name": "item_name"})
+        .join(cats, on="category", how="left")
+        .with_columns(
+            item_display=display_name("item_name"),
+            category_display=display_name("category"),
+            pocket_pt=pl.col("pocket_pt").fill_null("Outros"),
+        )
+        .sort("item_id")
+    )
+
+
 # ---------------------------------------------------------------- orquestração
 
 
@@ -248,7 +359,7 @@ def run_silver(con: duckdb.DuckDBPyConnection) -> dict[str, int]:
 
     pokemon_types = build_pokemon_types(read_bronze(con, "pokemon__types"))
     types = build_types(read_bronze(con, "type"), pokemon_types)
-    moves = build_moves(read_bronze(con, "move"), types)
+    moves = build_move_meta(build_moves(read_bronze(con, "move"), types))
 
     tables = {
         "pokemon": build_pokemon(
@@ -266,6 +377,12 @@ def run_silver(con: duckdb.DuckDBPyConnection) -> dict[str, int]:
         "evolution": build_evolution(read_bronze(con, "evolution")),
         "move": moves,
         "pokemon_move": build_pokemon_moves(read_bronze(con, "pokemon__moves"), moves),
+        "pokemon_form": build_pokemon_forms(
+            read_bronze(con, "pokemon_form"), read_bronze(con, "version_group")
+        ),
+        "item": build_items(read_bronze(con, "item"), read_bronze(con, "item_category")),
+        "item_attribute": read_bronze(con, "item__attributes"),
+        "pokemon_held_item": read_bronze(con, "item__held_by").unique().sort("item_id", "pokemon_id"),
     }
     for name, df in tables.items():
         write_table(con, SILVER_SCHEMA, name, df)

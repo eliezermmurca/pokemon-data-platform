@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Tipos · Pokémon Data Platform{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Tipos</h1></div>
+
+<section class="card">
+  <h2>Calculadora de defesa</h2>
+  <p class="muted small">Escolha 1 ou 2 tipos de defesa para ver quanto dano cada tipo de ataque causa.</p>
+  <div class="frow"><span class="flabel">Defensor</span><div id="fDef"></div></div>
+  <div id="calc" class="defense mt"></div>
+  <p id="calcLink" class="mt"></p>
+</section>
+
+<section class="card">
+  <h2>Tabela de efetividade <span class="muted small">· linha = ataque, coluna = defesa</span></h2>
+  <div class="scroll"><table class="matrix eff" id="mEff"></table></div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const D = {{ data | tojson }};
+const T = D.tipos.map(t => t.type_name);
+const M = D.matriz;
+const fmt = v => v === 1 ? "" : v === 0.5 ? "½" : v === 0.25 ? "¼" : String(v);
+const abbr = t => (TYPE_PT[t] || t).slice(0, 3);
+mEff.innerHTML = "<thead><tr><th>Atq ↓ / Def →</th>" + T.map(t =>
+  `<th title="${esc(TYPE_PT[t])}"><span class="type mini" style="background:${TYPE_COLORS[t]}">${esc(abbr(t))}</span></th>`).join("") +
+  "</tr></thead><tbody>" + T.map(a => `<tr><th>${badge(a)}</th>` + T.map(d => {
+    const v = M[a]?.[d] ?? 1;
+    const cls = v === 0 ? "imm" : v > 1 ? "weak" : v < 1 ? "res" : "";
+    return `<td class="${cls}" title="${esc(TYPE_PT[a])} → ${esc(TYPE_PT[d])}: ${v}x">${fmt(v)}</td>`;
+  }).join("") + "</tr>").join("") + "</tbody>";
+
+const cDef = typeChips(fDef, () => calcDraw(), urlState.list("def"));
+function calcDraw() {
+  let sel = cDef.get();
+  if (sel.length > 2) { sel = sel.slice(-2); cDef.set(sel); }   // no máximo 2 tipos, como nos jogos
+  urlState.set({def: sel});
+  if (!sel.length) { calc.innerHTML = '<p class="muted">Nenhum tipo escolhido.</p>'; calcLink.innerHTML = ""; return; }
+  const rows = T.map(a => [a, sel.reduce((acc, d) => acc * (M[a]?.[d] ?? 1), 1)]).sort((x, y) => y[1] - x[1]);
+  calc.innerHTML = rows.map(([a, v]) => `<div class="def m${Math.round(v * 100)}">${badge(a)}<b>${fmt(v) || "1"}x</b></div>`).join("");
+  calcLink.innerHTML = `<a class="link" href="/pokedex?tipos=${sel.join(",")}&modo=exato&formas=1">Ver Pokémon com exatamente ${sel.map(t => esc(TYPE_PT[t])).join(" / ")} →</a>`;
+}
+calcDraw();
+</script>
+{% endblock %}

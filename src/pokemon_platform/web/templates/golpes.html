@@ -1,51 +1,128 @@
 {% extends "base.html" %}
-{% from "_macros.html" import forms_toggle, type_badge, type_select with context %}
 {% block title %}Golpes · Pokémon Data Platform{% endblock %}
 {% block content %}
-<div class="page-head"><h1>Golpes</h1></div>
-<form class="filters">
-  <input type="search" name="busca" value="{{ filtros.busca }}" placeholder="Nome do golpe">
-  {{ type_select(filtros.tipo) }}
-  <select name="classe" onchange="this.form.submit()">
-    <option value="">Todas as classes</option>
-    {% for c in classes %}<option {{ 'selected' if c == filtros.classe }}>{{ c }}</option>{% endfor %}
-  </select>
-  <button type="submit">Buscar</button>
-  {{ forms_toggle(formas) }}
-</form>
+<div class="page-head">
+  <h1>Golpes <span class="muted" id="count"></span></h1>
+  <button type="button" class="ghost" id="btnClear">Limpar filtros</button>
+</div>
 
-{% set r = data.resumo %}
-<section class="kpis">
-  <div class="kpi"><span>Golpes</span><strong>{{ r.golpes }}</strong></div>
-  <div class="kpi"><span>Poder médio</span><strong>{{ r.poder_medio or '-' }}</strong></div>
-  <div class="kpi"><span>Precisão média</span><strong>{{ r.precisao_media or '-' }}</strong></div>
+<section class="card filters-card">
+  <div class="filters">
+    <input id="fBusca" type="search" placeholder="Nome ou texto do efeito (ex.: thunder, paralyze)..." autofocus>
+    <select id="fFam"><option value="">Todas as famílias</option></select>
+    <select id="fPrio">
+      <option value="">Qualquer prioridade</option><option value="pos">Prioridade positiva (ataca antes)</option>
+      <option value="zero">Prioridade normal (0)</option><option value="neg">Prioridade negativa (ataca depois)</option>
+    </select>
+  </div>
+  <div class="frow"><span class="flabel">Tipos</span><div id="fTipos"></div></div>
+  <div class="frow"><span class="flabel">Classe</span><div id="fClasse"></div></div>
+  <div class="frow"><span class="flabel">Efeitos</span><div id="fEfeitos"></div></div>
+  <div class="frow"><span class="flabel">Geração</span><div id="fGer"></div></div>
+  <div class="frow"><span class="flabel">Valores</span>
+    <div class="stats-grid" id="fVal"></div>
+  </div>
+  <p class="muted small">Famílias (Soco, Chute, Mordida...) são deduzidas do nome em inglês do golpe, porque a PokéAPI não traz essa
+    classificação. Efeitos vêm do bloco <code>meta</code> da PokéAPI (condição causada, recuo, dreno, cura, crítico...).
+    Vários efeitos marcados = golpe com <b>qualquer</b> um deles.</p>
 </section>
 
-<section class="card"><h2>Golpes por tipo</h2><canvas id="cTipo" height="70"></canvas></section>
-
+<section class="kpis" id="kpis"></section>
+<section class="card"><h2>Golpes por tipo <span class="muted small">(com os filtros atuais)</span></h2><canvas id="cTipo" height="70"></canvas></section>
 <section class="card">
-  <h2>Golpes por poder <span class="muted">(até 300)</span></h2>
-  <div class="scroll tall">
-  <table class="data">
-    <thead><tr><th>Golpe</th><th>Tipo</th><th>Classe</th><th>Poder</th><th>Precisão</th><th>PP</th><th>Ger.</th><th>Aprendem</th><th>Efeito</th></tr></thead>
-    <tbody>
-    {% for m in data.itens %}
-      <tr><td><b>{{ m.move_display }}</b></td><td>{{ type_badge(m.type_name) }}</td><td>{{ m.damage_class_pt }}</td>
-          <td>{{ m.power or '-' }}</td><td>{{ m.accuracy or '-' }}</td><td>{{ m.pp }}</td><td>{{ m.generation_number }}</td>
-          <td>{{ m.aprendem }}</td><td class="muted small">{{ m.short_effect or '' }}</td></tr>
-    {% endfor %}
-    </tbody>
-  </table>
-  </div>
+  <h2>Lista de golpes <span class="muted small">· clique no cabeçalho para ordenar, no golpe para ver quem aprende</span></h2>
+  <div id="tMoves"></div>
 </section>
 {% endblock %}
 
 {% block scripts %}
 <script>
-const t = {{ data.por_tipo | tojson }};
-const typePt = {{ type_pt | tojson }};
-new Chart(cTipo, {type: "bar", data: {labels: t.map(r => typePt[r.type_name] || r.type_name),
-  datasets: [{data: t.map(r => r.qtd), backgroundColor: t.map(r => r.type_color), borderRadius: 6}]},
-  options: {plugins: {legend: {display: false}}}});
+const MOVES = {{ golpes | tojson }};
+const CLASSES = {{ classes | tojson }};
+const GERACOES = {{ geracoes | tojson }};
+const RANGES = [["power", "Poder"], ["accuracy", "Precisão"], ["pp", "PP"]];
+
+const S = k => urlState.get(k), L = k => urlState.list(k);
+const uniq = arr => [...new Set(arr)].sort((a, b) => a.localeCompare(b, "pt-BR"));
+fFam.innerHTML += uniq(MOVES.map(m => m.family).filter(Boolean)).map(f => `<option>${esc(f)}</option>`).join("")
+  + '<option value="-">Sem família</option>';
+fBusca.value = S("busca"); fFam.value = S("familia"); fPrio.value = S("prio");
+fVal.innerHTML = RANGES.map(([k, label]) => `<label>${label}
+  <span><input type="number" min="0" placeholder="mín" data-k="${k}" data-m="min" value="${esc(S(k + "_min"))}">
+  – <input type="number" min="0" placeholder="máx" data-k="${k}" data-m="max" value="${esc(S(k + "_max"))}"></span></label>`).join("");
+
+const update = () => apply();
+const cTipos = typeChips(fTipos, update, L("tipos"));
+const cClasse = chips(fClasse, CLASSES.map(c => ({value: c, label: c})), update, L("classe"));
+const cEfeitos = chips(fEfeitos, uniq(MOVES.flatMap(m => m.efeitos)).map(e => ({value: e, label: e})), update, L("efeitos"));
+const cGer = chips(fGer, GERACOES.map(g => ({value: g, label: "Ger. " + g})), update, L("ger"));
+fBusca.addEventListener("input", debounce(update));
+fVal.addEventListener("input", debounce(update, 250));
+[fFam, fPrio].forEach(el => el.addEventListener("change", update));
+btnClear.onclick = () => { history.replaceState(null, "", location.pathname); location.reload(); };
+
+const effectText = m => m.efeitos.map(e => {
+  const chance = e === m.ailment_pt && m.ailment_chance ? ` ${m.ailment_chance}%`
+    : e === "Faz recuar" && m.flinch_chance ? ` ${m.flinch_chance}%` : "";
+  return `<span class="tag">${esc(e)}${chance}</span>`;
+}).join(" ");
+
+const table = new DataTable(tMoves, [
+  {key: "move_display", label: "Golpe", render: m => `<a class="link" href="/golpe/${m.move_id}"><b>${esc(m.move_display)}</b></a>`},
+  {key: "type_name", label: "Tipo", value: m => TYPE_PT[m.type_name], render: m => badge(m.type_name)},
+  {key: "damage_class_pt", label: "Classe"},
+  {key: "power", label: "Poder", num: true},
+  {key: "accuracy", label: "Precisão", num: true},
+  {key: "pp", label: "PP", num: true},
+  {key: "priority", label: "Prior.", num: true},
+  {key: "family", label: "Família"},
+  {key: "efeitos", label: "Efeitos", value: m => m.efeitos.join(", "), render: effectText},
+  {key: "generation_number", label: "Ger.", num: true},
+  {key: "aprendem", label: "Aprendem", num: true},
+  {key: "short_effect", label: "Descrição", cls: "muted small", nosort: true},
+], {sort: "power", desc: true, pageSize: 100});
+
+const chart = new Chart(cTipo, {type: "bar", data: {labels: [], datasets: [{data: [], backgroundColor: [], borderRadius: 6}]},
+  options: {plugins: {legend: {display: false}}, animation: {duration: 250}}});
+
+function apply() {
+  const q = norm(fBusca.value.trim()), tipos = cTipos.get(), classes = cClasse.get(), efeitos = cEfeitos.get();
+  const gers = cGer.get().map(Number), fam = fFam.value, prio = fPrio.value;
+  const range = {};
+  fVal.querySelectorAll("input").forEach(i => { if (i.value !== "") range[i.dataset.k + "_" + i.dataset.m] = +i.value; });
+  const rows = MOVES.filter(m => {
+    if (q && !norm(m.move_display + " " + m.move_name + " " + (m.short_effect || "")).includes(q)) return false;
+    if (tipos.length && !tipos.includes(m.type_name)) return false;
+    if (classes.length && !classes.includes(m.damage_class_pt)) return false;
+    if (efeitos.length && !efeitos.some(e => m.efeitos.includes(e))) return false;
+    if (gers.length && !gers.includes(m.generation_number)) return false;
+    if (fam && (fam === "-" ? m.family : m.family !== fam)) return false;
+    if (prio === "pos" && !(m.priority > 0)) return false;
+    if (prio === "zero" && m.priority !== 0) return false;
+    if (prio === "neg" && !(m.priority < 0)) return false;
+    for (const [k] of RANGES) {
+      // Golpe sem valor (ex.: poder de golpe de status) não passa num filtro de faixa
+      if (range[k + "_min"] !== undefined && !(m[k] >= range[k + "_min"])) return false;
+      if (range[k + "_max"] !== undefined && !(m[k] !== null && m[k] <= range[k + "_max"])) return false;
+    }
+    return true;
+  });
+  count.textContent = `(${rows.length})`;
+  table.setRows(rows);
+  const avg = k => { const v = rows.map(m => m[k]).filter(x => x != null); return v.length ? (v.reduce((a, b) => a + b, 0) / v.length).toFixed(1) : "-"; };
+  kpis.innerHTML = `<div class="kpi"><span>Golpes</span><strong>${rows.length}</strong></div>
+    <div class="kpi"><span>Poder médio</span><strong>${avg("power")}</strong></div>
+    <div class="kpi"><span>Precisão média</span><strong>${avg("accuracy")}</strong></div>
+    <div class="kpi"><span>Com efeito extra</span><strong>${rows.filter(m => m.efeitos.length).length}</strong></div>`;
+  const byType = {};
+  rows.forEach(m => { byType[m.type_name] = (byType[m.type_name] || 0) + 1; });
+  const types = Object.keys(byType).sort((a, b) => byType[b] - byType[a]);
+  chart.data.labels = types.map(t => TYPE_PT[t] || t);
+  chart.data.datasets[0].data = types.map(t => byType[t]);
+  chart.data.datasets[0].backgroundColor = types.map(t => TYPE_COLORS[t]);
+  chart.update();
+  urlState.set({busca: fBusca.value.trim(), tipos, classe: classes, efeitos, ger: gers, familia: fam, prio, ...range});
+}
+apply();
 </script>
 {% endblock %}

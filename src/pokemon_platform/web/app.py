@@ -8,6 +8,7 @@ Uso:
 from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from pokemon_platform.config import GOLD_EXPORT_DIR
@@ -27,6 +28,9 @@ def create_app(gold_dir: Path = GOLD_EXPORT_DIR) -> FastAPI:
     )
     # O repositório é criado uma vez e compartilhado por todas as requisições.
     app.state.repo = Repository(gold_dir)
+    # Páginas de exploração embutem a base inteira (~0,5 MB de JSON);
+    # compactar com gzip reduz o tráfego em ~85%.
+    app.add_middleware(GZipMiddleware, minimum_size=1024)
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
     app.include_router(api.router)
     app.include_router(pages.router)

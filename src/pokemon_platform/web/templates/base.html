@@ -6,6 +6,12 @@
   <title>{% block title %}Pokémon Data Platform{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script>
+    // Nomes e cores dos tipos, usados pelo app.js em todas as páginas.
+    window.TYPE_PT = {{ type_pt | tojson }};
+    window.TYPE_COLORS = {{ type_colors | tojson }};
+  </script>
+  <script src="{{ url_for('static', path='app.js') }}"></script>
 </head>
 <body>
   <header class="topbar">
@@ -14,7 +20,10 @@
       <a href="/" class="{{ 'on' if page == 'home' }}">Visão geral</a>
       <a href="/pokedex" class="{{ 'on' if page in ('pokedex', 'pokemon') }}">Pokédex</a>
       <a href="/rankings" class="{{ 'on' if page == 'rankings' }}">Rankings</a>
-      <a href="/golpes" class="{{ 'on' if page == 'golpes' }}">Golpes</a>
+      <a href="/golpes" class="{{ 'on' if page in ('golpes', 'golpe') }}">Golpes</a>
+      <a href="/habilidades" class="{{ 'on' if page in ('habilidades', 'habilidade') }}">Habilidades</a>
+      <a href="/itens" class="{{ 'on' if page in ('itens', 'item') }}">Itens</a>
+      <a href="/tipos" class="{{ 'on' if page == 'tipos' }}">Tipos</a>
       <a href="/comparar" class="{{ 'on' if page == 'comparar' }}">Comparador</a>
       <a href="/docs" class="api">API</a>
     </nav>

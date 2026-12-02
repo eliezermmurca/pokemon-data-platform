@@ -1,53 +1,120 @@
 {% extends "base.html" %}
-{% from "_macros.html" import type_badge with context %}
 {% block title %}Comparador · Pokémon Data Platform{% endblock %}
-{% macro options(selected) -%}
-  {% for o in opcoes %}<option value="{{ o.pokemon_id }}" {{ 'selected' if o.pokemon_id == selected }}>{{ o.display_name }}</option>{% endfor %}
-{%- endmacro %}
 {% block content %}
-<div class="page-head"><h1>Comparador</h1></div>
-<form class="filters">
-  <select name="a" onchange="this.form.submit()">{{ options(a) }}</select>
-  <span class="vs">vs</span>
-  <select name="b" onchange="this.form.submit()">{{ options(b) }}</select>
-</form>
+<div class="page-head">
+  <h1>Comparador <span class="muted" id="count"></span></h1>
+</div>
 
-<section class="grid g2">
-  {% for lado, cor in (("a", "#e3350d"), ("b", "#30a7d7")) %}
-  {% set i = data[lado].info %}
-  <a class="card versus" href="/pokemon/{{ i.pokemon_id }}" style="border-top: 6px solid {{ cor }}">
-    <img src="{{ i.sprite_url }}" alt="">
-    <div>
-      <h2>{{ i.display_name }}</h2>
-      <div class="types">{{ type_badge(i.primary_type) }}{{ type_badge(i.secondary_type) }}</div>
-      <p>Total <b>{{ i.total }}</b> · Ofensivo {{ i.offensive_score }} · Defensivo {{ i.defensive_score }}</p>
-      <p class="muted small">{{ i.weaknesses }} fraquezas · {{ i.resistances }} resistências · {{ i.immunities }} imunidades</p>
-    </div>
-  </a>
-  {% endfor %}
+<section class="card">
+  <div class="filters">
+    <input id="fAdd" list="lMon" type="search" placeholder="Digite um Pokémon ou forma (ex.: charizard mega, rattata alola)...">
+    <datalist id="lMon"></datalist>
+    <span class="muted small">Até 9 Pokémon. Formas alternativas (megas, regionais...) também aparecem na busca.</span>
+  </div>
+  <div class="picked" id="picked"></div>
 </section>
 
 <section class="grid g2">
   <div class="card"><h2>Atributos base</h2><canvas id="cRadar"></canvas></div>
-  <div class="card"><h2>Dano recebido por tipo de ataque</h2><canvas id="cDef" height="260"></canvas></div>
+  <div class="card"><h2>Total de atributos</h2><canvas id="cTotal"></canvas></div>
+</section>
+
+<section class="card">
+  <h2>Atributos lado a lado <span class="muted small">· maior valor em destaque</span></h2>
+  <div class="scroll"><table class="data cmp" id="tStats"></table></div>
+</section>
+
+<section class="card">
+  <h2>Dano recebido por tipo de ataque</h2>
+  <p class="muted small">Vermelho = fraqueza (2x/4x) · verde = resistência (½x/¼x) · azul = imune (0x).</p>
+  <div class="scroll"><table class="data cmp" id="tDef"></table></div>
 </section>
 {% endblock %}
 
 {% block scripts %}
 <script>
-const d = {{ data | tojson }};
-const typePt = {{ type_pt | tojson }};
-const A = d.a.info.display_name, B = d.b.info.display_name;
-new Chart(cRadar, {type: "radar", data: {labels: d.a.atributos.map(s => s.stat_label), datasets: [
-  {label: A, data: d.a.atributos.map(s => s.base_stat), borderColor: "#e3350d", backgroundColor: "#e3350d33"},
-  {label: B, data: d.b.atributos.map(s => s.base_stat), borderColor: "#30a7d7", backgroundColor: "#30a7d733"}]},
-  options: {scales: {r: {beginAtZero: true}}}});
-// Mesma ordem de tipos para os dois lados.
-const tipos = d.a.defesa.map(t => t.type_name).sort();
-const mult = (lado, t) => (d[lado].defesa.find(x => x.type_name === t) || {}).multiplier;
-new Chart(cDef, {type: "bar", data: {labels: tipos.map(t => typePt[t] || t), datasets: [
-  {label: A, data: tipos.map(t => mult("a", t)), backgroundColor: "#e3350d"},
-  {label: B, data: tipos.map(t => mult("b", t)), backgroundColor: "#30a7d7"}]},
-  options: {indexAxis: "y", scales: {x: {ticks: {callback: v => v + "x"}}}}});
+// 9 cores bem distintas entre si (e distintas das cores de tipo mais comuns)
+const COLORS = ["#e3350d", "#30a7d7", "#f2b705", "#2e9e5b", "#8e44ad", "#ff7f50", "#1f3a93", "#d63384", "#6b4f2a"];
+const OPTIONS = {{ opcoes | tojson }};
+let data = {{ data | tojson }};
+
+// Nome exibido -> id. Nomes repetidos ganham o número para continuarem únicos no datalist.
+const seen = {};
+OPTIONS.forEach(o => { seen[o.display_name] = (seen[o.display_name] || 0) + 1; });
+const label = o => seen[o.display_name] > 1 ? `${o.display_name} (#${o.pokemon_id})` : o.display_name;
+const byLabel = new Map(OPTIONS.map(o => [norm(label(o)), o.pokemon_id]));
+lMon.innerHTML = OPTIONS.map(o => `<option value="${esc(label(o))}">`).join("");
+
+const ids = () => data.map(d => d.info.pokemon_id);
+async function load(newIds) {
+  if (!newIds.length) { data = []; draw(); return; }
+  const r = await fetch("/api/comparar?ids=" + newIds.join(","));
+  data = r.ok ? await r.json() : [];
+  draw();
+}
+fAdd.addEventListener("input", () => {
+  const id = byLabel.get(norm(fAdd.value.trim()));
+  if (!id) return;                     // só adiciona quando o nome casa com uma opção
+  fAdd.value = "";
+  if (ids().includes(id)) return;
+  if (ids().length >= 9) { alertBox("Máximo de 9 Pokémon. Remova um para adicionar outro."); return; }
+  load([...ids(), id]);
+});
+picked.addEventListener("click", e => {
+  const b = e.target.closest("[data-rm]");
+  if (b) load(ids().filter(i => i !== +b.dataset.rm));
+});
+function alertBox(msg) {
+  picked.insertAdjacentHTML("afterend", `<p class="warn">${esc(msg)}</p>`);
+  setTimeout(() => document.querySelector(".warn")?.remove(), 3000);
+}
+
+const STATS = ["HP", "Ataque", "Defesa", "Atq. Esp.", "Def. Esp.", "Velocidade"];
+const radar = new Chart(cRadar, {type: "radar", data: {labels: STATS, datasets: []},
+  options: {scales: {r: {beginAtZero: true, suggestedMax: 160}}, elements: {line: {borderWidth: 2}}}});
+const bars = new Chart(cTotal, {type: "bar", data: {labels: [], datasets: [{data: [], backgroundColor: [], borderRadius: 6}]},
+  options: {indexAxis: "y", plugins: {legend: {display: false}}}});
+
+function draw() {
+  count.textContent = `(${data.length} de 9)`;
+  urlState.set({ids: ids()});
+  picked.innerHTML = data.map((d, k) => `<div class="pick" style="--c:${COLORS[k]}">
+      <img src="${esc(d.info.sprite_url)}" alt="">
+      <div><a href="/pokemon/${d.info.pokemon_id}"><b>${esc(d.info.display_name)}</b></a>
+        <span class="types">${badge(d.info.primary_type)}${badge(d.info.secondary_type)}</span>
+        <span class="muted small">Total ${d.info.total} · Ger. ${d.info.form_generation}</span></div>
+      <button type="button" class="rm" data-rm="${d.info.pokemon_id}" title="Remover">×</button></div>`).join("")
+    || '<p class="muted">Nenhum Pokémon escolhido. Digite um nome acima.</p>';
+
+  radar.data.datasets = data.map((d, k) => ({label: d.info.display_name,
+    data: d.atributos.slice(0, 6).map(s => s.base_stat), borderColor: COLORS[k], backgroundColor: COLORS[k] + "22",
+    pointBackgroundColor: COLORS[k]}));
+  radar.update();
+  bars.data.labels = data.map(d => d.info.display_name);
+  bars.data.datasets[0].data = data.map(d => d.info.total);
+  bars.data.datasets[0].backgroundColor = data.map((d, k) => COLORS[k]);
+  bars.update();
+
+  const head = "<thead><tr><th></th>" + data.map((d, k) =>
+    `<th class="num"><span class="dot" style="background:${COLORS[k]}"></span>${esc(d.info.display_name)}</th>`).join("") + "</tr></thead>";
+  const statRows = [...STATS, "Total"].map((s, i) => {
+    const vals = data.map(d => i < 6 ? d.atributos[i].base_stat : d.info.total);
+    const best = Math.max(...vals);
+    return `<tr><th>${s}</th>` + vals.map(v => `<td class="num ${v === best && data.length > 1 ? "best" : ""}">${v}</td>`).join("") + "</tr>";
+  });
+  tStats.innerHTML = head + "<tbody>" + statRows.join("") + "</tbody>";
+
+  const mult = data.map(d => Object.fromEntries(d.defesa.map(x => [x.type_name, x.multiplier])));
+  tDef.innerHTML = head + "<tbody>" + Object.keys(TYPE_COLORS).map(t => `<tr><th>${badge(t)}</th>` +
+    mult.map(m => {
+      const v = m[t] ?? 1;
+      const cls = v === 0 ? "imm" : v > 1 ? "weak" : v < 1 ? "res" : "";
+      return `<td class="num ${cls}">${v === 1 ? "1x" : v === 0.5 ? "½x" : v === 0.25 ? "¼x" : v + "x"}</td>`;
+    }).join("") + "</tr>").join("") +
+    "<tr class='sum'><th>Fraquezas</th>" + mult.map(m => `<td class="num">${Object.values(m).filter(v => v > 1).length}</td>`).join("") + "</tr>" +
+    "<tr class='sum'><th>Resistências + imunidades</th>" + mult.map(m => `<td class="num">${Object.values(m).filter(v => v < 1).length}</td>`).join("") + "</tr>" +
+    "</tbody>";
+}
+draw();
 </script>
 {% endblock %}

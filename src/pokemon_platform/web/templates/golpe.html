@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% from "_macros.html" import type_badge with context %}
+{% set i = d.info %}
+{% block title %}{{ i.move_display }} · Golpes{% endblock %}
+{% block content %}
+<a class="back" href="/golpes">← Golpes</a>
+
+<section class="card">
+  <div class="page-head">
+    <h1>{{ i.move_display }}</h1>
+    <div class="types">{{ type_badge(i.type_name) }} <span class="tag">{{ i.damage_class_pt }}</span></div>
+  </div>
+  <p>{{ i.short_effect or '' }}</p>
+  <dl class="facts">
+    <div><dt>Poder</dt><dd>{{ i.power or '-' }}</dd></div>
+    <div><dt>Precisão</dt><dd>{{ i.accuracy or '-' }}</dd></div>
+    <div><dt>PP</dt><dd>{{ i.pp or '-' }}</dd></div>
+    <div><dt>Prioridade</dt><dd>{{ i.priority }}</dd></div>
+    <div><dt>Geração</dt><dd>{{ i.generation_number }}</dd></div>
+    <div><dt>Família</dt><dd>{{ i.family or '-' }}</dd></div>
+    {% if i.ailment_pt %}<div><dt>Condição</dt><dd>{{ i.ailment_pt }}{% if i.ailment_chance %} ({{ i.ailment_chance }}%){% endif %}</dd></div>{% endif %}
+    {% if i.flinch_chance %}<div><dt>Chance de recuo</dt><dd>{{ i.flinch_chance }}%</dd></div>{% endif %}
+    {% if i.max_hits and i.max_hits > 1 %}<div><dt>Acertos</dt><dd>{{ i.min_hits }}–{{ i.max_hits }}</dd></div>{% endif %}
+    {% if i.drain %}<div><dt>{{ 'Dreno' if i.drain > 0 else 'Recuo' }}</dt><dd>{{ i.drain|abs }}% do dano</dd></div>{% endif %}
+    {% if i.healing %}<div><dt>Cura</dt><dd>{{ i.healing }}% do HP</dd></div>{% endif %}
+  </dl>
+  {% if i.efeitos %}<p>{% for e in i.efeitos %}<span class="tag">{{ e }}</span> {% endfor %}</p>{% endif %}
+</section>
+
+<section class="card">
+  <div class="page-head">
+    <h2>Quem aprende <span class="muted" id="count"></span></h2>
+    <div class="filters tight">
+      <input id="fBusca" type="search" placeholder="Filtrar Pokémon...">
+      <label class="toggle"><input type="checkbox" id="fFormas"><span class="slider"></span> Incluir formas alternativas</label>
+    </div>
+  </div>
+  <div class="frow"><span class="flabel">Como aprende</span><div id="fMetodo"></div></div>
+  <div class="frow"><span class="flabel">Tipos</span><div id="fTipos"></div></div>
+  <div id="tLearn"></div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// A bridge traz uma linha por (Pokémon, método). Aqui juntamos por Pokémon:
+// métodos em lista e o menor nível em que aprende por nível.
+const RAW = {{ d.aprendem | tojson }};
+const byId = new Map();
+RAW.forEach(r => {
+  const p = byId.get(r.pokemon_id) || {...r, metodos: [], nivel: null};
+  if (!p.metodos.includes(r.learn_method_pt)) p.metodos.push(r.learn_method_pt);
+  if (r.level_learned_at) p.nivel = p.nivel === null ? r.level_learned_at : Math.min(p.nivel, r.level_learned_at);
+  byId.set(r.pokemon_id, p);
+});
+const ROWS = [...byId.values()];
+const S = k => urlState.get(k), L = k => urlState.list(k);
+fBusca.value = S("busca"); fFormas.checked = S("formas") === "1";
+const cMet = chips(fMetodo, [...new Set(RAW.map(r => r.learn_method_pt))].sort().map(m => ({value: m, label: m})), () => apply(), L("metodo"));
+const cTipos = typeChips(fTipos, () => apply(), L("tipos"));
+fBusca.addEventListener("input", debounce(() => apply()));
+fFormas.addEventListener("change", () => apply());
+
+const table = new DataTable(tLearn, [
+  {key: "display_name", label: "Pokémon", render: p => `<a class="who" href="/pokemon/${p.pokemon_id}"><img src="${esc(p.sprite_url)}" alt="" loading="lazy"><b>${esc(p.display_name)}</b></a>`},
+  {key: "species_id", label: "Nº", num: true},
+  {key: "tipos", label: "Tipos", value: p => TYPE_PT[p.primary_type], render: p => badge(p.primary_type) + badge(p.secondary_type)},
+  {key: "metodos", label: "Como aprende", value: p => p.metodos.join(", ")},
+  {key: "nivel", label: "Nível", num: true},
+  {key: "form_generation", label: "Ger.", num: true},
+  {key: "total", label: "Total", num: true},
+], {sort: "species_id", desc: false, pageSize: 100, empty: "Nenhum Pokémon aprende com esses filtros."});
+
+function apply() {
+  const q = norm(fBusca.value.trim()), mets = cMet.get(), tipos = cTipos.get(), formas = fFormas.checked;
+  const rows = ROWS.filter(p => (formas || p.is_default)
+    && (!q || norm(p.display_name).includes(q))
+    && (!mets.length || mets.some(m => p.metodos.includes(m)))
+    && (!tipos.length || tipos.some(t => t === p.primary_type || t === p.secondary_type)));
+  count.textContent = `(${rows.length})`;
+  table.setRows(rows);
+  urlState.set({busca: fBusca.value.trim(), formas, metodo: mets, tipos});
+}
+apply();
+</script>
+{% endblock %}

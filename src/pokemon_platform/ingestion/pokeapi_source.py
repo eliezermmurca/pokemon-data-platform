@@ -21,10 +21,14 @@ from pokemon_platform.ingestion.parsers import (
     flatten_evolution_chain,
     parse_ability,
     parse_generation,
+    parse_item,
+    parse_item_category,
     parse_move,
     parse_pokemon,
+    parse_pokemon_form,
     parse_species,
     parse_type,
+    parse_version_group,
 )
 from pokemon_platform.ingestion.pokeapi_client import fetch_many, list_resource_urls
 
@@ -39,6 +43,10 @@ RESOURCES: dict[str, tuple[str, Parser, str | None]] = {
     "generation": ("generation", parse_generation, "id"),
     "evolution-chain": ("evolution", flatten_evolution_chain, None),
     "move": ("move", parse_move, "id"),
+    "pokemon-form": ("pokemon_form", parse_pokemon_form, "id"),
+    "version-group": ("version_group", parse_version_group, "id"),
+    "item": ("item", parse_item, "id"),
+    "item-category": ("item_category", parse_item_category, "id"),
 }
 
 

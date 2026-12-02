@@ -112,6 +112,7 @@ def parse_move(data: dict[str, Any]) -> dict[str, Any]:
     effect = _english(data.get("effect_entries", []), "short_effect")
     if effect and data.get("effect_chance") is not None:
         effect = effect.replace("$effect_chance", str(data["effect_chance"]))
+    meta = data.get("meta") or {}
     return {
         "id": data["id"],
         "name": data["name"],
@@ -123,7 +124,68 @@ def parse_move(data: dict[str, Any]) -> dict[str, Any]:
         "priority": data.get("priority"),
         "generation": _name(data.get("generation")),
         "short_effect": effect,
+        # Bloco "meta": o que o golpe causa (efeito de status, chances, cura...).
+        "target": _name(data.get("target")),
+        "meta_category": _name(meta.get("category")),
+        "ailment": _name(meta.get("ailment")),
+        "ailment_chance": meta.get("ailment_chance"),
+        "flinch_chance": meta.get("flinch_chance"),
+        "stat_chance": meta.get("stat_chance"),
+        "crit_rate": meta.get("crit_rate"),
+        "drain": meta.get("drain"),
+        "healing": meta.get("healing"),
+        "min_hits": meta.get("min_hits"),
+        "max_hits": meta.get("max_hits"),
     }
+
+
+def parse_pokemon_form(data: dict[str, Any]) -> dict[str, Any]:
+    """Forma de um Pokémon (ex.: rattata-alola). Traz o jogo (version_group) em que
+    a forma estreou, de onde sai a geração da forma, que pode ser diferente da
+    geração da espécie (Rattata é da geração 1; Rattata de Alola, da 7)."""
+    return {
+        "id": data["id"],
+        "name": data["name"],
+        "pokemon_id": _id_from_url(data["pokemon"]["url"]),
+        "form_name": data.get("form_name") or None,
+        "is_default": data["is_default"],
+        "is_mega": data.get("is_mega", False),
+        "is_battle_only": data.get("is_battle_only", False),
+        "version_group": _name(data.get("version_group")),
+    }
+
+
+def parse_version_group(data: dict[str, Any]) -> dict[str, Any]:
+    """Grupo de versões (ex.: sun-moon) e a geração a que pertence."""
+    return {
+        "id": data["id"],
+        "name": data["name"],
+        "generation": _name(data.get("generation")),
+        "order": data.get("order"),
+    }
+
+
+def parse_item(data: dict[str, Any]) -> dict[str, Any]:
+    """Item: categoria, efeito, sprite e quais Pokémon podem ser encontrados segurando-o."""
+    return {
+        "id": data["id"],
+        "name": data["name"],
+        "category": _name(data.get("category")),
+        "fling_power": data.get("fling_power"),
+        "short_effect": _english(data.get("effect_entries", []), "short_effect"),
+        "flavor_text": _english_latest(data.get("flavor_text_entries", []), "text"),
+        "sprite_url": (data.get("sprites") or {}).get("default"),
+        "attributes": [{"item_id": data["id"], "attribute": a["name"]} for a in data.get("attributes", [])],
+        "held_by": [
+            {"item_id": data["id"], "pokemon_id": _id_from_url(h["pokemon"]["url"])}
+            for h in data.get("held_by_pokemon", [])
+        ],
+    }
+
+
+def parse_item_category(data: dict[str, Any]) -> dict[str, Any]:
+    """Categoria de item e o bolso da mochila (pocket) a que pertence."""
+    return {"id": data["id"], "name": data["name"], "pocket": _name(data.get("pocket"))}
 
 
 def parse_species(data: dict[str, Any]) -> dict[str, Any]:

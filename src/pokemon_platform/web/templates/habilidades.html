@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Habilidades · Pokémon Data Platform{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Habilidades <span class="muted" id="count"></span></h1></div>
+<section class="card filters-card">
+  <div class="filters">
+    <input id="fBusca" type="search" placeholder="Nome ou efeito (ex.: levitate, rain)..." autofocus>
+    <select id="fUso">
+      <option value="">Qualquer uso</option><option value="oculta">Aparece como habilidade oculta</option>
+      <option value="exclusiva">Exclusiva (1 Pokémon)</option>
+    </select>
+  </div>
+  <div class="frow"><span class="flabel">Geração</span><div id="fGer"></div></div>
+</section>
+<section class="card"><div id="tAb"></div></section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const AB = {{ habilidades | tojson }};
+const S = k => urlState.get(k);
+fBusca.value = S("busca"); fUso.value = S("uso");
+const cGer = chips(fGer, {{ geracoes | tojson }}.map(g => ({value: g, label: "Ger. " + g})), () => apply(), urlState.list("ger"));
+fBusca.addEventListener("input", debounce(() => apply()));
+fUso.addEventListener("change", () => apply());
+const table = new DataTable(tAb, [
+  {key: "ability_display", label: "Habilidade", render: a => `<a class="link" href="/habilidade/${a.ability_id}"><b>${esc(a.ability_display)}</b></a>`},
+  {key: "generation_number", label: "Ger.", num: true},
+  {key: "pokemon", label: "Pokémon", num: true},
+  {key: "pokemon_formas", label: "Com formas", num: true},
+  {key: "como_oculta", label: "Como oculta", num: true},
+  {key: "short_effect", label: "Efeito", cls: "muted small"},
+], {sort: "pokemon", desc: true});
+function apply() {
+  const q = norm(fBusca.value.trim()), gers = cGer.get().map(Number), uso = fUso.value;
+  const rows = AB.filter(a => (!q || norm(a.ability_display + " " + (a.short_effect || "")).includes(q))
+    && (!gers.length || gers.includes(a.generation_number))
+    && (uso !== "oculta" || a.como_oculta > 0)
+    && (uso !== "exclusiva" || a.pokemon_formas === 1));
+  count.textContent = `(${rows.length})`;
+  table.setRows(rows);
+  urlState.set({busca: fBusca.value.trim(), ger: gers, uso});
+}
+apply();
+</script>
+{% endblock %}

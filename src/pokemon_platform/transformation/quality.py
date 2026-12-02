@@ -42,6 +42,12 @@ CHECKS: list[Check] = [
     _unique("gold.dim_move", "move_id"),
     _unique("gold.bridge_pokemon_move", "pokemon_id::varchar || '-' || move_id::varchar"),
     _not_null("gold.dim_pokemon", "display_name"),
+    _not_null("gold.dim_pokemon", "form_generation"),
+    _unique("gold.dim_item", "item_id"),
+    Check(
+        "forma alternativa não estreia antes da espécie",
+        "select count(*) from gold.dim_pokemon where form_generation < generation_number",
+    ),
     _not_null("gold.dim_pokemon", "primary_type"),
     Check(
         "6 atributos por Pokémon em fct_stat_long",

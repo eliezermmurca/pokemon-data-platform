@@ -13,7 +13,10 @@
     <div class="types">{{ type_badge(i.primary_type) }}{{ type_badge(i.secondary_type) }}</div>
     <p class="flavor">{{ i.flavor_text or '' }}</p>
     <dl class="facts">
-      <div><dt>Geração</dt><dd>{{ i.generation_number }} ({{ (i.region or '')|capitalize }})</dd></div>
+      <div><dt>Geração da espécie</dt><dd>{{ i.generation_number }} ({{ (i.region or '')|capitalize }})</dd></div>
+      {% if i.form_generation != i.generation_number %}
+      <div class="late"><dt>Esta forma estreou na</dt><dd>Geração {{ i.form_generation }} ({{ (i.form_region or '')|capitalize }})</dd></div>
+      {% endif %}
       <div><dt>Categoria</dt><dd>{{ i.category }}</dd></div>
       <div><dt>Altura</dt><dd>{{ '%g'|format(i.height_m) }} m</dd></div>
       <div><dt>Peso</dt><dd>{{ '%g'|format(i.weight_kg) }} kg</dd></div>
@@ -33,6 +36,7 @@
       <img src="{{ f.sprite_url }}" alt="{{ f.display_name }}" loading="lazy">
       <strong>{{ f.display_name }}</strong>
       <span class="types">{{ type_badge(f.primary_type) }}{{ type_badge(f.secondary_type) }}</span>
+      <span class="gen {{ 'late' if f.form_generation != i.generation_number }}">Ger. {{ f.form_generation }}</span>
     </a>
     {% endfor %}
   </div>
@@ -49,7 +53,7 @@
     <table class="data">
       <tbody>
       {% for h in d.habilidades %}
-        <tr><td><b>{{ h.ability_display }}</b>{% if h.hidden_label == 'Oculta' %} <span class="tag">oculta</span>{% endif %}</td>
+        <tr><td>{% if h.ability_id %}<a class="link" href="/habilidade/{{ h.ability_id }}"><b>{{ h.ability_display }}</b></a>{% else %}<b>-</b>{% endif %}{% if h.hidden_label == 'Oculta' %} <span class="tag">oculta</span>{% endif %}</td>
             <td class="muted">{{ h.short_effect or '' }}</td></tr>
       {% endfor %}
       </tbody>
@@ -65,17 +69,32 @@
   </div>
 </section>
 
+{% if d.itens %}
+<section class="card">
+  <h2>Itens que pode segurar na natureza</h2>
+  <div class="forms">
+    {% for it in d.itens %}
+    <a class="mon small" href="/item/{{ it.item_id }}">
+      <img class="item" src="{{ it.sprite_url }}" alt="{{ it.item_display }}" loading="lazy">
+      <strong>{{ it.item_display }}</strong>
+      <span class="muted small">{{ it.short_effect or '' }}</span>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
 <section class="card">
   <div class="page-head">
     <h2>Golpes que aprende <span class="muted">({{ d.golpes|length }})</span></h2>
     <input id="fMove" type="search" placeholder="Filtrar golpes...">
   </div>
   <div class="scroll tall">
-  <table class="data" id="tMoves">
+  <table class="data sortable" id="tMoves">
     <thead><tr><th>Golpe</th><th>Tipo</th><th>Classe</th><th>Poder</th><th>Precisão</th><th>PP</th><th>Como aprende</th><th>Nível</th><th>Efeito</th></tr></thead>
     <tbody>
     {% for m in d.golpes %}
-      <tr><td><b>{{ m.move_display }}</b></td><td>{{ type_badge(m.type_name) }}</td><td>{{ m.damage_class_pt }}</td>
+      <tr><td><a class="link" href="/golpe/{{ m.move_id }}"><b>{{ m.move_display }}</b></a></td><td data-sort="{{ type_pt.get(m.type_name, m.type_name) }}">{{ type_badge(m.type_name) }}</td><td>{{ m.damage_class_pt }}</td>
           <td>{{ m.power or '-' }}</td><td>{{ m.accuracy or '-' }}</td><td>{{ m.pp }}</td>
           <td>{{ m.learn_method_pt }}</td><td>{{ m.level_learned_at or '' }}</td><td class="muted small">{{ m.short_effect or '' }}</td></tr>
     {% endfor %}

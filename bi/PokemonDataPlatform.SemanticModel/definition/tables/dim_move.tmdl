@@ -122,6 +122,166 @@ table dim_move
 
 		annotation SummarizationSetBy = Automatic
 
+	column target
+		dataType: string
+		lineageTag: 9f86c293-8c88-51ed-b3a0-b1011bbea98f
+		summarizeBy: none
+		sourceColumn: target
+
+		annotation SummarizationSetBy = Automatic
+
+	column meta_category
+		dataType: string
+		lineageTag: f8f93924-50fc-5ee7-a4db-471b0cbbcffe
+		summarizeBy: none
+		sourceColumn: meta_category
+
+		annotation SummarizationSetBy = Automatic
+
+	column ailment
+		dataType: string
+		lineageTag: 01f07349-d973-5664-ae71-74659f316088
+		summarizeBy: none
+		sourceColumn: ailment
+
+		annotation SummarizationSetBy = Automatic
+
+	column ailment_pt
+		dataType: string
+		lineageTag: 316e27ab-eb88-5908-b32f-9466737bfe82
+		summarizeBy: none
+		sourceColumn: ailment_pt
+
+		annotation SummarizationSetBy = Automatic
+
+	column ailment_chance
+		dataType: int64
+		formatString: 0
+		lineageTag: b5d6c6fb-783b-58b2-9795-c09df6cba112
+		summarizeBy: sum
+		sourceColumn: ailment_chance
+
+		annotation SummarizationSetBy = Automatic
+
+	column flinch_chance
+		dataType: int64
+		formatString: 0
+		lineageTag: 630f07a7-027e-5198-afe6-060f0536b91f
+		summarizeBy: sum
+		sourceColumn: flinch_chance
+
+		annotation SummarizationSetBy = Automatic
+
+	column stat_chance
+		dataType: int64
+		formatString: 0
+		lineageTag: 93cb214e-ce9b-5668-86a1-c118c47a5dc1
+		summarizeBy: sum
+		sourceColumn: stat_chance
+
+		annotation SummarizationSetBy = Automatic
+
+	column crit_rate
+		dataType: int64
+		formatString: 0
+		lineageTag: 563d9c2c-94a3-512a-acf5-c766f9470e4d
+		summarizeBy: sum
+		sourceColumn: crit_rate
+
+		annotation SummarizationSetBy = Automatic
+
+	column drain
+		dataType: int64
+		formatString: 0
+		lineageTag: 63fa9502-c2ca-5bd5-ab1c-29fdc0ddd33b
+		summarizeBy: sum
+		sourceColumn: drain
+
+		annotation SummarizationSetBy = Automatic
+
+	column healing
+		dataType: int64
+		formatString: 0
+		lineageTag: 916d9f7d-740b-5df3-8b94-273dd31811ff
+		summarizeBy: sum
+		sourceColumn: healing
+
+		annotation SummarizationSetBy = Automatic
+
+	column min_hits
+		dataType: int64
+		formatString: 0
+		lineageTag: 7562c9b7-484b-5b9d-9f23-7d70602bd2eb
+		summarizeBy: sum
+		sourceColumn: min_hits
+
+		annotation SummarizationSetBy = Automatic
+
+	column max_hits
+		dataType: int64
+		formatString: 0
+		lineageTag: cc9f8824-45a8-5390-ab36-7b1a663c0b47
+		summarizeBy: sum
+		sourceColumn: max_hits
+
+		annotation SummarizationSetBy = Automatic
+
+	column family
+		dataType: string
+		lineageTag: c0a99bdb-0a60-5fba-8565-917b3fbe8be1
+		summarizeBy: none
+		sourceColumn: family
+
+		annotation SummarizationSetBy = Automatic
+
+	column causes_flinch
+		dataType: boolean
+		lineageTag: 9f88ca17-008e-5016-b2bb-99408883982e
+		summarizeBy: none
+		sourceColumn: causes_flinch
+
+		annotation SummarizationSetBy = Automatic
+
+	column drains
+		dataType: boolean
+		lineageTag: ed55c4c9-3dea-59c9-9dbe-7492b8c96885
+		summarizeBy: none
+		sourceColumn: drains
+
+		annotation SummarizationSetBy = Automatic
+
+	column heals
+		dataType: boolean
+		lineageTag: 848e6a0f-3dff-5a5a-ad30-f8affd946040
+		summarizeBy: none
+		sourceColumn: heals
+
+		annotation SummarizationSetBy = Automatic
+
+	column recoil
+		dataType: boolean
+		lineageTag: 2afc5940-2e01-52d6-8cdc-9511db77639c
+		summarizeBy: none
+		sourceColumn: recoil
+
+		annotation SummarizationSetBy = Automatic
+
+	column high_crit
+		dataType: boolean
+		lineageTag: 9b6cfc96-d403-5388-b058-985f13699b52
+		summarizeBy: none
+		sourceColumn: high_crit
+
+		annotation SummarizationSetBy = Automatic
+
+	column multi_hit
+		dataType: boolean
+		lineageTag: 534b6bba-493f-54df-975a-9bb20a34659c
+		summarizeBy: none
+		sourceColumn: multi_hit
+
+		annotation SummarizationSetBy = Automatic
+
 	partition dim_move = m
 		mode: import
 		source =

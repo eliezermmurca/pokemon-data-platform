@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Itens · Pokémon Data Platform{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Itens <span class="muted" id="count"></span></h1></div>
+<section class="card filters-card">
+  <div class="filters">
+    <input id="fBusca" type="search" placeholder="Nome ou efeito (ex.: berry, evolve)..." autofocus>
+    <select id="fCat"><option value="">Todas as categorias</option></select>
+    <label class="check"><input type="checkbox" id="fHeld"> Só itens que Pokémon selvagens seguram</label>
+  </div>
+  <div class="frow"><span class="flabel">Bolso</span><div id="fPocket"></div></div>
+  <p class="muted small">A PokéAPI não traz preço dos itens (a lista de preços vem vazia), por isso não há filtro de valor.</p>
+</section>
+<section class="grid g2">
+  <div class="card"><h2>Itens por bolso <span class="muted small">(filtros atuais)</span></h2><canvas id="chPocket" height="150"></canvas></div>
+  <div class="card"><h2>Mais seguros por Pokémon selvagens</h2><canvas id="cHeld" height="150"></canvas></div>
+</section>
+<section class="card"><div id="tItems"></div></section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const ITEMS = {{ itens | tojson }};
+const S = k => urlState.get(k);
+const uniq = a => [...new Set(a.filter(Boolean))].sort((x, y) => x.localeCompare(y, "pt-BR"));
+fCat.innerHTML += uniq(ITEMS.map(i => i.category_display)).map(c => `<option>${esc(c)}</option>`).join("");
+fBusca.value = S("busca"); fCat.value = S("categoria"); fHeld.checked = S("seguram") === "1";
+const cPocket = chips(fPocket, uniq(ITEMS.map(i => i.pocket_pt)).map(p => ({value: p, label: p})), () => apply(), urlState.list("bolso"));
+fBusca.addEventListener("input", debounce(() => apply()));
+[fCat, fHeld].forEach(el => el.addEventListener("change", () => apply()));
+
+const table = new DataTable(tItems, [
+  {key: "item_display", label: "Item", render: i => `<a class="who" href="/item/${i.item_id}">${i.sprite_url ? `<img class="item" src="${esc(i.sprite_url)}" alt="" loading="lazy">` : ""}<b>${esc(i.item_display)}</b></a>`},
+  {key: "category_display", label: "Categoria"},
+  {key: "pocket_pt", label: "Bolso"},
+  {key: "fling_power", label: "Poder (Fling)", num: true},
+  {key: "held_by_count", label: "Seguram", num: true},
+  {key: "short_effect", label: "Efeito", cls: "muted small"},
+], {sort: "item_display", pageSize: 100});
+
+const pocketChart = new Chart(chPocket, {type: "bar", data: {labels: [], datasets: [{data: [], backgroundColor: "#30a7d7", borderRadius: 6}]},
+  options: {indexAxis: "y", plugins: {legend: {display: false}}}});
+const topHeld = [...ITEMS].filter(i => i.held_by_count).sort((a, b) => b.held_by_count - a.held_by_count).slice(0, 10);
+new Chart(cHeld, {type: "bar", data: {labels: topHeld.map(i => i.item_display),
+  datasets: [{data: topHeld.map(i => i.held_by_count), backgroundColor: "#ffcb05", borderRadius: 6}]},
+  options: {indexAxis: "y", plugins: {legend: {display: false}}}});
+
+function apply() {
+  const q = norm(fBusca.value.trim()), pockets = cPocket.get(), cat = fCat.value, held = fHeld.checked;
+  const rows = ITEMS.filter(i => (!q || norm(i.item_display + " " + (i.short_effect || "")).includes(q))
+    && (!pockets.length || pockets.includes(i.pocket_pt)) && (!cat || i.category_display === cat)
+    && (!held || i.held_by_count > 0));
+  count.textContent = `(${rows.length})`;
+  table.setRows(rows);
+  const byPocket = {};
+  rows.forEach(i => { byPocket[i.pocket_pt || "-"] = (byPocket[i.pocket_pt || "-"] || 0) + 1; });
+  const keys = Object.keys(byPocket).sort((a, b) => byPocket[b] - byPocket[a]);
+  pocketChart.data.labels = keys;
+  pocketChart.data.datasets[0].data = keys.map(k => byPocket[k]);
+  pocketChart.update();
+  urlState.set({busca: fBusca.value.trim(), bolso: pockets, categoria: cat, seguram: held});
+}
+apply();
+</script>
+{% endblock %}

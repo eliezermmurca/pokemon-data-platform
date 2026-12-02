@@ -1,30 +1,23 @@
 """Páginas HTML (Jinja2) do site.
 
-As páginas usam o mesmo Repository da API: o servidor monta o HTML com os dados
-já prontos e os gráficos (Chart.js, no navegador) recebem os números embutidos
-como JSON. Assim cada página abre com uma única requisição.
+As páginas usam o mesmo Repository da API. Dois padrões:
+- Páginas de detalhe (Pokémon, golpe, habilidade, item): o servidor monta o HTML.
+- Páginas de exploração (Pokédex, Golpes, Habilidades, Itens): o servidor embute a
+  base inteira como JSON e o static/app.js filtra/ordena no navegador. Assim os
+  filtros são instantâneos (a cada tecla), combináveis e sem botão "Buscar".
+  O estado dos filtros vai para a URL, então qualquer busca pode ser compartilhada.
 """
 
 from pathlib import Path
-from urllib.parse import urlencode
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.templating import Jinja2Templates
 
+from pokemon_platform.web.api import csv_ints
 from pokemon_platform.web.repository import Repository
 
 router = APIRouter(include_in_schema=False)
 templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
-
-
-def urlencode_page(query_params, page: int) -> str:
-    """Mantém os filtros atuais da URL e troca só a página (paginação)."""
-    params = {k: v for k, v in query_params.items() if k != "pagina"}
-    params["pagina"] = page
-    return urlencode(params)
-
-
-templates.env.filters["urlencode_page"] = urlencode_page
 
 TYPE_PT = {
     "normal": "Normal", "fire": "Fogo", "water": "Água", "grass": "Planta",
@@ -35,6 +28,7 @@ TYPE_PT = {
 }
 CATEGORIES = ["Comum", "Lendário", "Mítico", "Bebê"]
 MOVE_CLASSES = ["Físico", "Especial", "Status"]
+DEFAULT_COMPARE = [6, 9, 3]  # os três iniciais de Kanto totalmente evoluídos
 
 
 def repo(request: Request) -> Repository:
@@ -56,6 +50,12 @@ def render(request: Request, template: str, **context):
     return templates.TemplateResponse(request, template, {**base, **context})
 
 
+def found(data, what: str):
+    if data is None:
+        raise HTTPException(404, f"{what} não encontrado")
+    return data
+
+
 @router.get("/")
 def home(request: Request, formas: str | None = None):
     inc = flag(formas)
@@ -63,35 +63,17 @@ def home(request: Request, formas: str | None = None):
 
 
 @router.get("/pokedex")
-def pokedex(
-    request: Request,
-    busca: str | None = None,
-    tipo: str | None = None,
-    geracao: str | None = None,
-    categoria: str | None = None,
-    formas: str | None = None,
-    pagina: int = 1,
-):
-    inc = flag(formas)
-    ger = int(geracao) if geracao and geracao.isdigit() else None
-    result = repo(request).search_pokemon(
-        busca or None, tipo or None, ger, categoria or None, inc, 48, pagina
-    )
-    pages = max(1, -(-result["total"] // 48))  # divisão arredondando para cima
+def pokedex(request: Request):
+    r = repo(request)
     return render(
-        request, "pokedex.html", result=result, pages=pages, formas=inc,
-        filtros={"busca": busca or "", "tipo": tipo or "", "geracao": ger,
-                 "categoria": categoria or ""},
-        geracoes=repo(request).generations(), categorias=CATEGORIES,
+        request, "pokedex.html", dex=r.pokedex_dataset(), geracoes=r.generations(),
+        categorias=CATEGORIES,
     )
 
 
 @router.get("/pokemon/{pokemon_id}")
 def pokemon(request: Request, pokemon_id: int):
-    data = repo(request).pokemon_detail(pokemon_id)
-    if data is None:
-        raise HTTPException(404, "Pokémon não encontrado")
-    return render(request, "pokemon.html", d=data)
+    return render(request, "pokemon.html", d=found(repo(request).pokemon_detail(pokemon_id), "Pokémon"))
 
 
 @router.get("/rankings")
@@ -112,22 +94,49 @@ def rankings(
 
 
 @router.get("/golpes")
-def golpes(
-    request: Request, busca: str | None = None, tipo: str | None = None,
-    classe: str | None = None, formas: str | None = None,
-):
-    inc = flag(formas)
-    data = repo(request).moves(busca or None, tipo or None, classe or None, inc, 300)
+def golpes(request: Request):
+    r = repo(request)
     return render(
-        request, "golpes.html", data=data, formas=inc, classes=MOVE_CLASSES,
-        filtros={"busca": busca or "", "tipo": tipo or "", "classe": classe or ""},
+        request, "golpes.html", golpes=r.moves(), classes=MOVE_CLASSES, geracoes=r.generations()
     )
 
 
-@router.get("/comparar")
-def comparar(request: Request, a: int = 6, b: int = 9):
+@router.get("/golpe/{move_id}")
+def golpe(request: Request, move_id: int):
+    return render(request, "golpe.html", d=found(repo(request).move_detail(move_id), "Golpe"))
+
+
+@router.get("/habilidades")
+def habilidades(request: Request):
     r = repo(request)
-    data = r.compare(a, b)
-    if data is None:
-        raise HTTPException(404, "Pokémon não encontrado")
-    return render(request, "comparar.html", data=data, opcoes=r.pokemon_options(), a=a, b=b)
+    return render(request, "habilidades.html", habilidades=r.abilities(), geracoes=r.generations())
+
+
+@router.get("/habilidade/{ability_id}")
+def habilidade(request: Request, ability_id: int):
+    d = found(repo(request).ability_detail(ability_id), "Habilidade")
+    return render(request, "habilidade.html", d=d)
+
+
+@router.get("/itens")
+def itens(request: Request):
+    return render(request, "itens.html", itens=repo(request).items())
+
+
+@router.get("/item/{item_id}")
+def item(request: Request, item_id: int):
+    return render(request, "item.html", d=found(repo(request).item_detail(item_id), "Item"))
+
+
+@router.get("/tipos")
+def tipos(request: Request):
+    return render(request, "tipos.html", data=repo(request).type_matrix())
+
+
+@router.get("/comparar")
+def comparar(request: Request, ids: str | None = None):
+    r = repo(request)
+    escolhidos = csv_ints(ids)[:9] or DEFAULT_COMPARE
+    return render(
+        request, "comparar.html", data=r.compare(escolhidos), opcoes=r.pokemon_options()
+    )

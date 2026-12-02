@@ -49,6 +49,13 @@ select
     s.flavor_text,
     s.generation_number,
     g.region,
+    -- Geração/região em que ESTA forma estreou (Rattata: 1; Rattata de Alola: 7).
+    -- Formas padrão usam a geração da espécie; alternativas, a do jogo da forma.
+    case when p.is_default then s.generation_number
+         else coalesce(f.form_generation, s.generation_number) end as form_generation,
+    case when p.is_default then g.region else coalesce(gf.region, g.region) end as form_region,
+    coalesce(f.is_mega, false) as is_mega,
+    f.form_name,
     s.category,
     s.is_legendary,
     s.is_mythical,
@@ -72,4 +79,6 @@ select
 from silver.pokemon p
 join silver.species s on s.species_id = p.species_id
 left join silver.generation g on g.generation_number = s.generation_number
+left join silver.pokemon_form f on f.pokemon_id = p.pokemon_id
+left join silver.generation gf on gf.generation_number = f.form_generation
 left join gold.evolution_path ep on ep.chain_id = s.evolution_chain_id;

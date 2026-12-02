@@ -12,7 +12,7 @@
   <div class="kpi"><span>Lendários e míticos</span><strong>{{ "%.1f"|format(k.pct_lendarios * 100) }}%</strong></div>
   <div class="kpi"><span>Média de atributos</span><strong>{{ "%.1f"|format(k.media_total) }}</strong></div>
   <div class="kpi"><span>Maior total</span><strong>{{ k.maior_total }}</strong></div>
-  <div class="kpi"><span>Com dois tipos</span><strong>{{ "%.1f"|format(k.pct_tipo_duplo * 100) }}%</strong></div>
+  <div class="kpi"><span>Com dois tipos</span><strong>{{ k.qtd_tipo_duplo }}</strong><small class="muted">{{ "%.1f"|format(k.pct_tipo_duplo * 100) }}% · {{ k.qtd_tipo_unico }} com tipo único</small></div>
 </section>
 
 <section class="grid g2">
@@ -22,33 +22,98 @@
 </section>
 
 <section class="card">
-  <h2>Média de atributos por tipo</h2>
+  <h2>Média de atributos por tipo <span class="muted small">· clique no cabeçalho para ordenar</span></h2>
   <div class="scroll">
-  <table class="data">
-    <thead><tr><th>Tipo</th><th>HP</th><th>Ataque</th><th>Defesa</th><th>Atq. Esp.</th><th>Def. Esp.</th><th>Velocidade</th><th>Total</th></tr></thead>
+  <table class="data sortable">
+    <thead><tr><th>Tipo</th><th>Pokémon</th><th>HP</th><th>Ataque</th><th>Defesa</th><th>Atq. Esp.</th><th>Def. Esp.</th><th>Velocidade</th><th>Total</th></tr></thead>
     <tbody>
     {% for r in data.atributos_por_tipo %}
-      <tr><td>{{ type_badge(r.type_name) }}</td><td>{{ r.hp }}</td><td>{{ r.ataque }}</td><td>{{ r.defesa }}</td>
+      <tr><td data-sort="{{ type_pt.get(r.type_name, r.type_name) }}">{{ type_badge(r.type_name) }}</td><td>{{ r.qtd }}</td>
+          <td>{{ r.hp }}</td><td>{{ r.ataque }}</td><td>{{ r.defesa }}</td>
           <td>{{ r.atq_esp }}</td><td>{{ r.def_esp }}</td><td>{{ r.velocidade }}</td><td><b>{{ r.total }}</b></td></tr>
     {% endfor %}
     </tbody>
   </table>
   </div>
 </section>
+
+<section class="card">
+  <h2>Combinações de tipos</h2>
+  <p class="muted small">Cada célula é um par de tipos (a ordem não importa: Fogo/Voador = Voador/Fogo). A diagonal mostra os de
+    <b>tipo único</b>. Cor mais forte = mais Pokémon. Clique numa célula para abrir esses Pokémon na Pokédex.</p>
+  <div class="scroll"><table class="matrix" id="mCombo"></table></div>
+</section>
+
+<section class="card">
+  <div class="page-head">
+    <h2>Todas as combinações <span class="muted" id="comboCount"></span></h2>
+    <div class="filters tight">
+      <input id="fCombo" type="search" placeholder="Procurar tipo (ex.: fogo, dragão)...">
+      <select id="fKind">
+        <option value="">Únicos e duplos</option><option value="2">Só dois tipos</option><option value="1">Só tipo único</option>
+      </select>
+    </div>
+  </div>
+  <div id="tCombo"></div>
+</section>
 {% endblock %}
 
 {% block scripts %}
 <script>
 const d = {{ data | tojson }};
-const typePt = {{ type_pt | tojson }};
+const formas = {{ 'true' if formas else 'false' }};
 new Chart(cGer, {type: "bar", data: {labels: d.por_geracao.map(r => "Ger. " + r.geracao),
   datasets: [{label: "Pokémon", data: d.por_geracao.map(r => r.qtd), backgroundColor: "#e3350d", borderRadius: 6}]},
   options: {plugins: {legend: {display: false}}}});
 new Chart(cCat, {type: "doughnut", data: {labels: d.por_categoria.map(r => r.categoria),
   datasets: [{data: d.por_categoria.map(r => r.qtd), backgroundColor: ["#30a7d7", "#e3350d", "#ffcb05", "#7ac74c"]}]},
   options: {cutout: "60%", plugins: {legend: {position: "right"}}}});
-new Chart(cTipo, {type: "bar", data: {labels: d.por_tipo.map(r => typePt[r.type_name] || r.type_name),
+new Chart(cTipo, {type: "bar", data: {labels: d.por_tipo.map(r => TYPE_PT[r.type_name] || r.type_name),
   datasets: [{label: "Pokémon", data: d.por_tipo.map(r => r.qtd), backgroundColor: d.por_tipo.map(r => r.type_color), borderRadius: 6}]},
   options: {plugins: {legend: {display: false}}}});
+
+// ---- Combinações: matriz 18x18 (mapa de calor) + tabela ordenável
+const combos = d.combinacoes;
+const dexLink = c => "/pokedex?tipos=" + [c.tipo1, c.tipo2].filter(Boolean).join(",") + "&modo=exato" + (formas ? "&formas=1" : "");
+const types = Object.keys(TYPE_COLORS);
+const byPair = {};
+combos.forEach(c => { byPair[c.tipo1 + "|" + (c.tipo2 || c.tipo1)] = c; });
+const maxQ = Math.max(...combos.map(c => c.qtd));
+const abbr = t => (TYPE_PT[t] || t).slice(0, 3);
+mCombo.innerHTML = "<thead><tr><th></th>" + types.map(t =>
+  `<th title="${esc(TYPE_PT[t])}"><span class="type mini" style="background:${TYPE_COLORS[t]}">${esc(abbr(t))}</span></th>`).join("") +
+  "</tr></thead><tbody>" + types.map(a => `<tr><th>${badge(a)}</th>` + types.map(b => {
+    const [x, y] = [a, b].sort();
+    const c = byPair[x + "|" + y];
+    if (!c) return `<td class="zero" title="${esc(TYPE_PT[a])}${a === b ? "" : " / " + esc(TYPE_PT[b])}: nenhum">·</td>`;
+    const alpha = (0.12 + 0.88 * Math.sqrt(c.qtd / maxQ)).toFixed(2);
+    return `<td class="${a === b ? "diag" : ""}" style="background:rgba(227,53,13,${alpha});color:${alpha > .55 ? "#fff" : "inherit"}"
+      title="${esc(TYPE_PT[a])}${a === b ? " (tipo único)" : " / " + esc(TYPE_PT[b])}: ${c.qtd} · destaque ${esc(c.destaque)}">
+      <a href="${dexLink(c)}">${c.qtd}</a></td>`;
+  }).join("") + "</tr>").join("") + "</tbody>";
+
+const table = new DataTable(tCombo, [
+  {key: "combo", label: "Combinação", value: c => (TYPE_PT[c.tipo1] || "") + " " + (TYPE_PT[c.tipo2] || ""),
+   render: c => badge(c.tipo1) + (c.tipo2 ? badge(c.tipo2) : '<span class="muted small">tipo único</span>')},
+  {key: "qtd", label: "Pokémon", num: true},
+  {key: "media_total", label: "Média total", num: true},
+  {key: "maior_total", label: "Maior total", num: true},
+  {key: "destaque", label: "Mais forte"},
+  {key: "link", label: "", nosort: true, render: c => `<a class="link" href="${dexLink(c)}">ver na Pokédex →</a>`},
+], {sort: "qtd", desc: true, pageSize: 50});
+function filterCombos() {
+  const q = norm(fCombo.value).split(/[\s,/]+/).filter(Boolean);
+  const rows = combos.filter(c => {
+    if (fKind.value === "2" && !c.tipo2) return false;
+    if (fKind.value === "1" && c.tipo2) return false;
+    const names = norm(`${TYPE_PT[c.tipo1]} ${TYPE_PT[c.tipo2] || ""} ${c.tipo1} ${c.tipo2 || ""}`);
+    return q.every(w => names.includes(w));
+  });
+  comboCount.textContent = `(${rows.length})`;
+  table.setRows(rows);
+}
+fCombo.addEventListener("input", debounce(filterCombos));
+fKind.addEventListener("change", filterCombos);
+filterCombos();
 </script>
 {% endblock %}

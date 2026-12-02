@@ -121,3 +121,74 @@ table.data { width: 100%; border-collapse: collapse; font-size: .9rem; }
 .vs { font-weight: 800; color: var(--muted); }
 .versus { display: flex; gap: 16px; align-items: center; }
 .versus img { width: 120px; height: 120px; image-rendering: pixelated; }
+
+/* ---------- Etapa 5.1: filtros instantâneos, tabelas ordenáveis, novas abas ---------- */
+nav { display: flex; flex-wrap: wrap; gap: 2px; }
+button.ghost { background: #fff; color: var(--red); border: 1px solid var(--red); }
+button.ghost:hover { background: #fff5f3; }
+.filters.tight { margin: 0; }
+.filters-card .filters { margin-bottom: 10px; }
+.frow { display: flex; align-items: flex-start; gap: 10px; margin: 8px 0; }
+.flabel { flex: 0 0 92px; font-weight: 600; font-size: .85rem; color: var(--muted); padding-top: 5px; }
+.check { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: .85rem; }
+.seg label { cursor: pointer; }
+details summary { cursor: pointer; font-weight: 700; margin: 10px 0 4px; }
+.link { color: var(--red); text-decoration: none; }
+.link:hover { text-decoration: underline; }
+code { background: var(--bg); padding: 1px 5px; border-radius: 5px; }
+
+/* Chips de seleção múltipla (tipos usam a própria cor via --c) */
+.chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.chip { --c: #6b7280; padding: 4px 10px; border-radius: 999px; font-size: .78rem; font-weight: 600;
+  background: #fff; color: var(--c); border: 1.5px solid var(--c); }
+.chip.on { background: var(--c); color: #fff; text-shadow: 0 1px 1px #0004; }
+.chip:hover { filter: brightness(.95); }
+
+/* Faixas de atributos (mín–máx) */
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px 14px; flex: 1; }
+.stats-grid label { display: flex; justify-content: space-between; align-items: center; font-size: .82rem; gap: 6px; }
+.stats-grid input { width: 64px; padding: 5px 6px; border: 1px solid var(--line); border-radius: 8px; font: inherit; }
+
+/* Tabelas JS */
+th.sortable { cursor: pointer; user-select: none; white-space: nowrap; }
+th.sortable:hover { color: var(--red); }
+.data .num { text-align: right; }
+.more { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: .85rem; }
+.who { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+.who img { width: 40px; height: 40px; image-rendering: pixelated; }
+img.item { width: 32px; height: 32px; image-rendering: pixelated; }
+.item-big { width: 96px !important; height: 96px !important; }
+
+/* Geração da forma nos cards */
+.gen { font-size: .72rem; color: var(--muted); }
+.gen.late, .facts .late { color: #9a3412; background: #ffedd5; border-radius: 999px; padding: 1px 8px; }
+.facts .late { border-radius: 10px; padding: 8px 12px; }
+
+/* Matrizes (combinações e efetividade) */
+.matrix { border-collapse: separate; border-spacing: 2px; font-size: .78rem; margin: auto; }
+.matrix th { font-weight: 600; text-align: right; white-space: nowrap; }
+.matrix thead th { text-align: center; }
+.matrix td { width: 34px; height: 28px; text-align: center; border-radius: 5px; background: var(--bg); }
+.matrix td a { text-decoration: none; font-weight: 700; display: block; color: inherit; }
+.matrix td.zero { color: #cbd5e1; }
+.matrix td.diag { outline: 2px solid #1f2937; outline-offset: -2px; }
+.type.mini { font-size: .62rem; padding: 2px 5px; margin: 0; }
+.weak { background: #fecaca !important; font-weight: 700; }
+.res { background: #bbf7d0 !important; }
+.imm { background: #c7d2fe !important; font-weight: 700; }
+.def.m100 { opacity: .55; }
+
+/* Comparador */
+.picked { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; margin-top: 12px; }
+.pick { display: flex; align-items: center; gap: 8px; border: 2px solid var(--c); border-left-width: 8px;
+  border-radius: 12px; padding: 6px 8px; position: relative; }
+.pick img { width: 56px; height: 56px; image-rendering: pixelated; }
+.pick div { display: flex; flex-direction: column; gap: 2px; }
+.pick a { text-decoration: none; }
+.rm { position: absolute; top: 4px; right: 6px; background: none; color: var(--muted); padding: 0 4px; font-size: 1.1rem; }
+.rm:hover { color: var(--red); }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+.cmp td.best { background: #fef3c7; font-weight: 800; }
+.cmp tr.sum th, .cmp tr.sum td { border-top: 2px solid var(--line); font-weight: 700; }
+.warn { color: var(--red); font-weight: 600; }
