@@ -1,0 +1,33 @@
+{# Etiqueta colorida de tipo, com o nome em português. #}
+{% macro type_badge(name) -%}
+  {%- if name -%}
+  <span class="type" style="background: {{ type_colors.get(name, '#888') }}">{{ type_pt.get(name, name) }}</span>
+  {%- endif -%}
+{%- endmacro %}
+
+{# Botão "Incluir formas alternativas": um checkbox que reenvia o formulário. #}
+{% macro forms_toggle(checked) -%}
+  <label class="toggle">
+    <input type="checkbox" name="formas" value="1" {{ 'checked' if checked }} onchange="this.form.submit()">
+    <span class="slider"></span> Incluir formas alternativas
+  </label>
+{%- endmacro %}
+
+{# Select de tipos (valor em inglês, texto em português). #}
+{% macro type_select(selected, label='Todos os tipos') -%}
+  <select name="tipo" onchange="this.form.submit()">
+    <option value="">{{ label }}</option>
+    {% for t, cor in type_colors.items() %}
+      <option value="{{ t }}" {{ 'selected' if t == selected }}>{{ type_pt.get(t, t) }}</option>
+    {% endfor %}
+  </select>
+{%- endmacro %}
+
+{% macro generation_select(geracoes, selected) -%}
+  <select name="geracao" onchange="this.form.submit()">
+    <option value="">Todas as gerações</option>
+    {% for g in geracoes %}
+      <option value="{{ g }}" {{ 'selected' if g == selected }}>Geração {{ g }}</option>
+    {% endfor %}
+  </select>
+{%- endmacro %}

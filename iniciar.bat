@@ -28,6 +28,7 @@ echo   5. Abrir pasta dos arquivos Parquet (Power BI)
 echo   6. Rodar testes automatizados
 echo   7. Reinstalar dependencias
 echo   8. Abrir dashboard no Power BI
+echo   9. Abrir aplicacao web (Pokedex, rankings, API)
 echo   0. Sair
 echo.
 set "OPCAO="
@@ -41,6 +42,7 @@ if "%OPCAO%"=="5" goto :abrir_parquet
 if "%OPCAO%"=="6" goto :testes
 if "%OPCAO%"=="7" goto :reinstalar
 if "%OPCAO%"=="8" goto :dashboard
+if "%OPCAO%"=="9" goto :web
 if "%OPCAO%"=="0" goto :fim
 goto :menu
 
@@ -116,6 +118,21 @@ if not exist "data\gold\dim_pokemon.parquet" (
     goto :menu
 )
 start "" "%~dp0bi\PokemonDataPlatform.pbip"
+goto :menu
+
+:web
+if not exist "data\gold\dim_pokemon.parquet" (
+    echo.
+    echo Ainda nao ha dados. Rode a opcao 1 primeiro.
+    pause
+    goto :menu
+)
+echo.
+echo Iniciando o site em uma nova janela (feche a janela para parar)...
+start "Pokemon - Site" cmd /k ""%PY%" -m pokemon_platform.web --port 8000"
+rem pausa de ~3 s para o servidor subir antes de abrir o navegador
+ping -n 4 127.0.0.1 >nul
+start "" "http://127.0.0.1:8000"
 goto :menu
 
 rem ---------------------------------------------------------------- funcoes

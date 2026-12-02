@@ -68,6 +68,7 @@ Ou o pipeline completo orquestrado pelo Prefect:
 ```powershell
 python -m pokemon_platform.orchestration.flows  # execução única
 # agendado (segunda 06:00) + interface web: ver docs/03-orquestracao.md
+python -m pokemon_platform.web                  # site + API em http://127.0.0.1:8000 (docs em /docs)
 ```
 
 ## Roadmap
@@ -78,3 +79,4 @@ python -m pokemon_platform.orchestration.flows  # execução única
 - [x] Etapa 3: orquestração com Prefect ([docs](docs/03-orquestracao.md))
 - [x] Etapa 4: dashboards no Power BI ([docs](docs/04-powerbi.md))
 - [x] Etapa 4.1: Pokédex, golpes, comparador, formas alternativas e rankings dinâmicos ([docs](docs/05-pokedex-golpes.md))
+- [x] Etapa 5: aplicação web com FastAPI (API REST + Pokédex, rankings, comparador) ([docs](docs/06-aplicacao-web.md))

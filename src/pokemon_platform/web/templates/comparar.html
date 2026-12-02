@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "_macros.html" import type_badge with context %}
+{% block title %}Comparador · Pokémon Data Platform{% endblock %}
+{% macro options(selected) -%}
+  {% for o in opcoes %}<option value="{{ o.pokemon_id }}" {{ 'selected' if o.pokemon_id == selected }}>{{ o.display_name }}</option>{% endfor %}
+{%- endmacro %}
+{% block content %}
+<div class="page-head"><h1>Comparador</h1></div>
+<form class="filters">
+  <select name="a" onchange="this.form.submit()">{{ options(a) }}</select>
+  <span class="vs">vs</span>
+  <select name="b" onchange="this.form.submit()">{{ options(b) }}</select>
+</form>
+
+<section class="grid g2">
+  {% for lado, cor in (("a", "#e3350d"), ("b", "#30a7d7")) %}
+  {% set i = data[lado].info %}
+  <a class="card versus" href="/pokemon/{{ i.pokemon_id }}" style="border-top: 6px solid {{ cor }}">
+    <img src="{{ i.sprite_url }}" alt="">
+    <div>
+      <h2>{{ i.display_name }}</h2>
+      <div class="types">{{ type_badge(i.primary_type) }}{{ type_badge(i.secondary_type) }}</div>
+      <p>Total <b>{{ i.total }}</b> · Ofensivo {{ i.offensive_score }} · Defensivo {{ i.defensive_score }}</p>
+      <p class="muted small">{{ i.weaknesses }} fraquezas · {{ i.resistances }} resistências · {{ i.immunities }} imunidades</p>
+    </div>
+  </a>
+  {% endfor %}
+</section>
+
+<section class="grid g2">
+  <div class="card"><h2>Atributos base</h2><canvas id="cRadar"></canvas></div>
+  <div class="card"><h2>Dano recebido por tipo de ataque</h2><canvas id="cDef" height="260"></canvas></div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const d = {{ data | tojson }};
+const typePt = {{ type_pt | tojson }};
+const A = d.a.info.display_name, B = d.b.info.display_name;
+new Chart(cRadar, {type: "radar", data: {labels: d.a.atributos.map(s => s.stat_label), datasets: [
+  {label: A, data: d.a.atributos.map(s => s.base_stat), borderColor: "#e3350d", backgroundColor: "#e3350d33"},
+  {label: B, data: d.b.atributos.map(s => s.base_stat), borderColor: "#30a7d7", backgroundColor: "#30a7d733"}]},
+  options: {scales: {r: {beginAtZero: true}}}});
+// Mesma ordem de tipos para os dois lados.
+const tipos = d.a.defesa.map(t => t.type_name).sort();
+const mult = (lado, t) => (d[lado].defesa.find(x => x.type_name === t) || {}).multiplier;
+new Chart(cDef, {type: "bar", data: {labels: tipos.map(t => typePt[t] || t), datasets: [
+  {label: A, data: tipos.map(t => mult("a", t)), backgroundColor: "#e3350d"},
+  {label: B, data: tipos.map(t => mult("b", t)), backgroundColor: "#30a7d7"}]},
+  options: {indexAxis: "y", scales: {x: {ticks: {callback: v => v + "x"}}}}});
+</script>
+{% endblock %}

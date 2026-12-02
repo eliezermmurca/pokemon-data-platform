@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "_macros.html" import forms_toggle, type_badge, type_select, generation_select with context %}
+{% block title %}Pokédex · Pokémon Data Platform{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Pokédex</h1><span class="muted">{{ result.total }} resultado(s)</span></div>
+
+<form class="filters">
+  <input type="search" name="busca" value="{{ filtros.busca }}" placeholder="Nome ou número (ex.: pikachu, 25)">
+  {{ type_select(filtros.tipo) }}
+  {{ generation_select(geracoes, filtros.geracao) }}
+  <select name="categoria" onchange="this.form.submit()">
+    <option value="">Todas as categorias</option>
+    {% for c in categorias %}<option {{ 'selected' if c == filtros.categoria }}>{{ c }}</option>{% endfor %}
+  </select>
+  <button type="submit">Buscar</button>
+  {{ forms_toggle(formas) }}
+</form>
+
+<section class="dex">
+  {% for p in result.itens %}
+  <a class="mon" href="/pokemon/{{ p.pokemon_id }}">
+    <span class="num">#{{ "%04d"|format(p.species_id) }}</span>
+    <img src="{{ p.sprite_url }}" alt="{{ p.display_name }}" loading="lazy">
+    <strong>{{ p.display_name }}</strong>
+    <span class="types">{{ type_badge(p.primary_type) }}{{ type_badge(p.secondary_type) }}</span>
+    <span class="muted small">Total {{ p.total }}{% if p.form_label == 'Alternativa' %} · forma alternativa{% endif %}</span>
+  </a>
+  {% else %}
+  <p class="muted">Nenhum Pokémon encontrado com esses filtros.</p>
+  {% endfor %}
+</section>
+
+{% if pages > 1 %}
+{% set q = request.query_params %}
+<nav class="pager">
+  {% if result.pagina > 1 %}<a href="?{{ q | urlencode_page(result.pagina - 1) }}">← Anterior</a>{% endif %}
+  <span>Página {{ result.pagina }} de {{ pages }}</span>
+  {% if result.pagina < pages %}<a href="?{{ q | urlencode_page(result.pagina + 1) }}">Próxima →</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

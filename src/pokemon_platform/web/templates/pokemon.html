@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% from "_macros.html" import type_badge with context %}
+{% set i = d.info %}
+{% block title %}{{ i.display_name }} · Pokédex{% endblock %}
+{% block content %}
+<a class="back" href="/pokedex">← Pokédex</a>
+
+<section class="hero card">
+  <img src="{{ i.sprite_url }}" alt="{{ i.display_name }}">
+  <div>
+    <span class="num">#{{ "%04d"|format(i.species_id) }} · {{ i.genus or '' }}</span>
+    <h1>{{ i.display_name }}</h1>
+    <div class="types">{{ type_badge(i.primary_type) }}{{ type_badge(i.secondary_type) }}</div>
+    <p class="flavor">{{ i.flavor_text or '' }}</p>
+    <dl class="facts">
+      <div><dt>Geração</dt><dd>{{ i.generation_number }} ({{ (i.region or '')|capitalize }})</dd></div>
+      <div><dt>Categoria</dt><dd>{{ i.category }}</dd></div>
+      <div><dt>Altura</dt><dd>{{ '%g'|format(i.height_m) }} m</dd></div>
+      <div><dt>Peso</dt><dd>{{ '%g'|format(i.weight_kg) }} kg</dd></div>
+      <div><dt>Taxa de captura</dt><dd>{{ i.capture_rate }}</dd></div>
+      <div><dt>Habitat</dt><dd>{{ (i.habitat or '-')|capitalize }}</dd></div>
+    </dl>
+    <p class="evo"><b>Evolução:</b> {{ i.evolution_path }}</p>
+  </div>
+</section>
+
+{% if d.formas|length > 1 %}
+<section class="card">
+  <h2>Formas</h2>
+  <div class="forms">
+    {% for f in d.formas %}
+    <a class="mon small {{ 'current' if f.pokemon_id == i.pokemon_id }}" href="/pokemon/{{ f.pokemon_id }}">
+      <img src="{{ f.sprite_url }}" alt="{{ f.display_name }}" loading="lazy">
+      <strong>{{ f.display_name }}</strong>
+      <span class="types">{{ type_badge(f.primary_type) }}{{ type_badge(f.secondary_type) }}</span>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section class="grid g2">
+  <div class="card">
+    <h2>Atributos base <span class="muted">· total {{ i.total }}</span></h2>
+    <canvas id="cStats" height="170"></canvas>
+  </div>
+  <div class="card">
+    <h2>Habilidades</h2>
+    <table class="data">
+      <tbody>
+      {% for h in d.habilidades %}
+        <tr><td><b>{{ h.ability_display }}</b>{% if h.hidden_label == 'Oculta' %} <span class="tag">oculta</span>{% endif %}</td>
+            <td class="muted">{{ h.short_effect or '' }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <h2 class="mt">Dano recebido por tipo de ataque</h2>
+    <div class="defense">
+      {% for t in d.defesa %}
+      <div class="def m{{ (t.multiplier * 100)|int }}">
+        {{ type_badge(t.type_name) }}<b>{{ '%g'|format(t.multiplier) }}x</b>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <div class="page-head">
+    <h2>Golpes que aprende <span class="muted">({{ d.golpes|length }})</span></h2>
+    <input id="fMove" type="search" placeholder="Filtrar golpes...">
+  </div>
+  <div class="scroll tall">
+  <table class="data" id="tMoves">
+    <thead><tr><th>Golpe</th><th>Tipo</th><th>Classe</th><th>Poder</th><th>Precisão</th><th>PP</th><th>Como aprende</th><th>Nível</th><th>Efeito</th></tr></thead>
+    <tbody>
+    {% for m in d.golpes %}
+      <tr><td><b>{{ m.move_display }}</b></td><td>{{ type_badge(m.type_name) }}</td><td>{{ m.damage_class_pt }}</td>
+          <td>{{ m.power or '-' }}</td><td>{{ m.accuracy or '-' }}</td><td>{{ m.pp }}</td>
+          <td>{{ m.learn_method_pt }}</td><td>{{ m.level_learned_at or '' }}</td><td class="muted small">{{ m.short_effect or '' }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const stats = {{ d.atributos | tojson }};
+const cor = {{ type_colors.get(i.primary_type, '#e3350d') | tojson }};
+new Chart(cStats, {type: "bar", data: {labels: stats.map(s => s.stat_label),
+  datasets: [{data: stats.map(s => s.base_stat), backgroundColor: cor, borderRadius: 6}]},
+  options: {indexAxis: "y", scales: {x: {max: 255}}, plugins: {legend: {display: false}}}});
+// Filtro simples da tabela de golpes, direto no navegador.
+fMove.addEventListener("input", e => {
+  const q = e.target.value.toLowerCase();
+  for (const tr of tMoves.tBodies[0].rows) tr.hidden = !tr.innerText.toLowerCase().includes(q);
+});
+</script>
+{% endblock %}

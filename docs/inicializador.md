@@ -13,6 +13,8 @@ que executa as tarefas do projeto sem precisar digitar comandos.
   5. Abrir pasta dos arquivos Parquet (Power BI)
   6. Rodar testes automatizados
   7. Reinstalar dependencias
+  8. Abrir dashboard no Power BI
+  9. Abrir aplicacao web (Pokedex, rankings, API)
   0. Sair
 ```
 
@@ -41,6 +43,8 @@ Para um projeto de portfólio, o `.bat` mostra exatamente o que acontece.
 | Opção 5 | Abre `data\gold\` no Explorer (arquivos para o Power BI). |
 | Opção 6 | Roda o `pytest`. |
 | Opção 7 | Reinstala as dependências (após mudar o `pyproject.toml`). |
+| Opção 8 | Abre `bi\PokemonDataPlatform.pbip` no Power BI Desktop. |
+| Opção 9 | Abre a janela **"Pokemon - Site"** com `python -m pokemon_platform.web` e, após ~3 s, o navegador em `http://127.0.0.1:8000`. Feche a janela para parar o site. Detalhes em [06-aplicacao-web.md](06-aplicacao-web.md). |
 | `:servidor_ativo` | Usa PowerShell para chamar o endpoint de saúde do Prefect; retorna 0 (ativo) ou 1 (inativo). |
 | `:resultado` | Mostra se a execução terminou com sucesso ou erro, com base no código de saída do Python. |
 

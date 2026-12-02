@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% from "_macros.html" import forms_toggle, type_badge, type_select with context %}
+{% block title %}Golpes · Pokémon Data Platform{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Golpes</h1></div>
+<form class="filters">
+  <input type="search" name="busca" value="{{ filtros.busca }}" placeholder="Nome do golpe">
+  {{ type_select(filtros.tipo) }}
+  <select name="classe" onchange="this.form.submit()">
+    <option value="">Todas as classes</option>
+    {% for c in classes %}<option {{ 'selected' if c == filtros.classe }}>{{ c }}</option>{% endfor %}
+  </select>
+  <button type="submit">Buscar</button>
+  {{ forms_toggle(formas) }}
+</form>
+
+{% set r = data.resumo %}
+<section class="kpis">
+  <div class="kpi"><span>Golpes</span><strong>{{ r.golpes }}</strong></div>
+  <div class="kpi"><span>Poder médio</span><strong>{{ r.poder_medio or '-' }}</strong></div>
+  <div class="kpi"><span>Precisão média</span><strong>{{ r.precisao_media or '-' }}</strong></div>
+</section>
+
+<section class="card"><h2>Golpes por tipo</h2><canvas id="cTipo" height="70"></canvas></section>
+
+<section class="card">
+  <h2>Golpes por poder <span class="muted">(até 300)</span></h2>
+  <div class="scroll tall">
+  <table class="data">
+    <thead><tr><th>Golpe</th><th>Tipo</th><th>Classe</th><th>Poder</th><th>Precisão</th><th>PP</th><th>Ger.</th><th>Aprendem</th><th>Efeito</th></tr></thead>
+    <tbody>
+    {% for m in data.itens %}
+      <tr><td><b>{{ m.move_display }}</b></td><td>{{ type_badge(m.type_name) }}</td><td>{{ m.damage_class_pt }}</td>
+          <td>{{ m.power or '-' }}</td><td>{{ m.accuracy or '-' }}</td><td>{{ m.pp }}</td><td>{{ m.generation_number }}</td>
+          <td>{{ m.aprendem }}</td><td class="muted small">{{ m.short_effect or '' }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const t = {{ data.por_tipo | tojson }};
+const typePt = {{ type_pt | tojson }};
+new Chart(cTipo, {type: "bar", data: {labels: t.map(r => typePt[r.type_name] || r.type_name),
+  datasets: [{data: t.map(r => r.qtd), backgroundColor: t.map(r => r.type_color), borderRadius: 6}]},
+  options: {plugins: {legend: {display: false}}}});
+</script>
+{% endblock %}

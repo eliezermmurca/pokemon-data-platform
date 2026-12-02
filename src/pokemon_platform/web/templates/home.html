@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% from "_macros.html" import forms_toggle, type_badge with context %}
+{% block content %}
+<div class="page-head">
+  <h1>Visão geral</h1>
+  <form>{{ forms_toggle(formas) }}</form>
+</div>
+
+{% set k = data.kpis %}
+<section class="kpis">
+  <div class="kpi"><span>Pokémon</span><strong>{{ "{:,}".format(k.pokemon).replace(",", ".") }}</strong></div>
+  <div class="kpi"><span>Lendários e míticos</span><strong>{{ "%.1f"|format(k.pct_lendarios * 100) }}%</strong></div>
+  <div class="kpi"><span>Média de atributos</span><strong>{{ "%.1f"|format(k.media_total) }}</strong></div>
+  <div class="kpi"><span>Maior total</span><strong>{{ k.maior_total }}</strong></div>
+  <div class="kpi"><span>Com dois tipos</span><strong>{{ "%.1f"|format(k.pct_tipo_duplo * 100) }}%</strong></div>
+</section>
+
+<section class="grid g2">
+  <div class="card"><h2>Pokémon por geração</h2><canvas id="cGer"></canvas></div>
+  <div class="card"><h2>Pokémon por categoria</h2><div class="donut"><canvas id="cCat"></canvas></div></div>
+  <div class="card span2"><h2>Pokémon por tipo (primário ou secundário)</h2><canvas id="cTipo" height="90"></canvas></div>
+</section>
+
+<section class="card">
+  <h2>Média de atributos por tipo</h2>
+  <div class="scroll">
+  <table class="data">
+    <thead><tr><th>Tipo</th><th>HP</th><th>Ataque</th><th>Defesa</th><th>Atq. Esp.</th><th>Def. Esp.</th><th>Velocidade</th><th>Total</th></tr></thead>
+    <tbody>
+    {% for r in data.atributos_por_tipo %}
+      <tr><td>{{ type_badge(r.type_name) }}</td><td>{{ r.hp }}</td><td>{{ r.ataque }}</td><td>{{ r.defesa }}</td>
+          <td>{{ r.atq_esp }}</td><td>{{ r.def_esp }}</td><td>{{ r.velocidade }}</td><td><b>{{ r.total }}</b></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const d = {{ data | tojson }};
+const typePt = {{ type_pt | tojson }};
+new Chart(cGer, {type: "bar", data: {labels: d.por_geracao.map(r => "Ger. " + r.geracao),
+  datasets: [{label: "Pokémon", data: d.por_geracao.map(r => r.qtd), backgroundColor: "#e3350d", borderRadius: 6}]},
+  options: {plugins: {legend: {display: false}}}});
+new Chart(cCat, {type: "doughnut", data: {labels: d.por_categoria.map(r => r.categoria),
+  datasets: [{data: d.por_categoria.map(r => r.qtd), backgroundColor: ["#30a7d7", "#e3350d", "#ffcb05", "#7ac74c"]}]},
+  options: {cutout: "60%", plugins: {legend: {position: "right"}}}});
+new Chart(cTipo, {type: "bar", data: {labels: d.por_tipo.map(r => typePt[r.type_name] || r.type_name),
+  datasets: [{label: "Pokémon", data: d.por_tipo.map(r => r.qtd), backgroundColor: d.por_tipo.map(r => r.type_color), borderRadius: 6}]},
+  options: {plugins: {legend: {display: false}}}});
+</script>
+{% endblock %}

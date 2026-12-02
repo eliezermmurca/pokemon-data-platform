@@ -11,10 +11,13 @@ dependencies = [
     "pyarrow",
     "prefect",
     "requests",
+    "fastapi",
+    "uvicorn[standard]",
+    "jinja2",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest", "ruff"]
+dev = ["pytest", "ruff", "httpx"]
 
 [build-system]
 requires = ["setuptools>=68"]
@@ -22,6 +25,9 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+"pokemon_platform.web" = ["templates/*.html", "static/*"]
 
 [tool.ruff]
 line-length = 100

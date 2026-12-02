@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "_macros.html" import forms_toggle, type_badge, type_select, generation_select with context %}
+{% block title %}Rankings · Pokémon Data Platform{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Rankings</h1></div>
+<form class="filters">
+  {{ generation_select(geracoes, filtros.geracao) }}
+  {{ type_select(filtros.tipo) }}
+  {{ forms_toggle(formas) }}
+</form>
+
+{% set titulos = {"total": "Total de atributos", "ofensivo": "Índice ofensivo", "defensivo": "Índice defensivo"} %}
+{% set dicas = {"total": "soma dos 6 atributos", "ofensivo": "Ataque + Atq. Especial + Velocidade", "defensivo": "HP + Defesa + Def. Especial"} %}
+<section class="grid g3">
+  {% for metrica, itens in listas.items() %}
+  <div class="card">
+    <h2>Top 10 · {{ titulos[metrica] }}</h2>
+    <p class="muted small">{{ dicas[metrica] }}</p>
+    <ol class="rank">
+      {% for p in itens %}
+      <li>
+        <span class="pos">{{ p.posicao }}</span>
+        <img src="{{ p.sprite_url }}" alt="" loading="lazy">
+        <a href="/pokemon/{{ p.pokemon_id }}">{{ p.display_name }}</a>
+        <span class="types">{{ type_badge(p.primary_type) }}{{ type_badge(p.secondary_type) }}</span>
+        <b>{{ p.pontos }}</b>
+      </li>
+      {% else %}
+      <li class="muted">Sem Pokémon para esses filtros.</li>
+      {% endfor %}
+    </ol>
+  </div>
+  {% endfor %}
+</section>
+{% endblock %}
