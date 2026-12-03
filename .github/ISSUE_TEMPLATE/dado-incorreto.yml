@@ -1,0 +1,38 @@
+name: Dado incorreto
+description: Um atributo, evolução, local de encontro, golpe ou cálculo de dano está errado.
+title: "[Dado] "
+labels: ["dados"]
+body:
+  - type: input
+    id: onde
+    attributes:
+      label: Pokémon, golpe, item ou página
+      placeholder: ex.: Garchomp / Earthquake / página de Rankings
+    validations:
+      required: true
+  - type: textarea
+    id: atual
+    attributes:
+      label: O que o projeto mostra
+    validations:
+      required: true
+  - type: textarea
+    id: correto
+    attributes:
+      label: O que deveria mostrar
+    validations:
+      required: true
+  - type: input
+    id: fonte
+    attributes:
+      label: Fonte
+      description: Jogo, PokéAPI, Bulbapedia, Pokémon Showdown...
+      placeholder: https://...
+  - type: dropdown
+    id: origem
+    attributes:
+      label: Você sabe se o erro já vem da PokéAPI?
+      options:
+        - Não sei
+        - Sim, a PokéAPI tem o mesmo dado errado
+        - Não, a PokéAPI está certa

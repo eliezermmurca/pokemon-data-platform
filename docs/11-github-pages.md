@@ -116,3 +116,22 @@ python -m pokemon_platform.web.static_site --serve
 - Teste automatizado `test_site_estatico`:
   - gera o site com a gold de exemplo e confere arquivos e links;
   - confere que o modo estático não "vaza" para o servidor depois do build.
+
+## Perfil da comunidade e aviso legal
+
+Para completar o checklist *Insights → Community Standards* do GitHub, o repositório ganhou:
+
+| Arquivo | Para que serve |
+|---|---|
+| `LICENSE` | MIT para o código, seguida de um aviso: os dados não são do autor e as marcas são da Nintendo |
+| `CONTRIBUTING.md` | Como montar o ambiente, rodar testes/ruff e a regra de documentar cada etapa |
+| `CODE_OF_CONDUCT.md` | Código de conduta curto, baseado no Contributor Covenant 2.1 |
+| `SECURITY.md` | Relato privado de vulnerabilidades pela aba Security |
+| `ACCESSIBILITY.md` | O que já existe, limitações conhecidas e como relatar barreiras |
+| `.github/ISSUE_TEMPLATE/` | Formulários de Bug, Dado incorreto e Sugestão (`config.yml` desativa issues em branco) |
+| `.github/pull_request_template.md` | Checklist de PR: testes, ruff, docs e gold regenerada |
+
+O mesmo aviso aparece no README ("Créditos e aviso legal") e no rodapé de todas as páginas (`base.html`):
+os dados e imagens vêm da PokéAPI e do PokeAPI/sprites, não são fornecidos pelo autor, e Pokémon e seus
+nomes são marcas da Nintendo, Game Freak e The Pokémon Company. Como o rodapé está no `base.html`,
+qualquer página nova herda o aviso automaticamente.

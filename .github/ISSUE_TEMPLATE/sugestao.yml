@@ -1,0 +1,26 @@
+name: Sugestão
+description: Ideia de nova página, indicador, filtro ou melhoria.
+title: "[Sugestão] "
+labels: ["melhoria"]
+body:
+  - type: textarea
+    id: ideia
+    attributes:
+      label: Qual é a ideia?
+    validations:
+      required: true
+  - type: textarea
+    id: motivo
+    attributes:
+      label: Que problema ela resolve ou o que ela permite?
+  - type: dropdown
+    id: area
+    attributes:
+      label: Área
+      multiple: true
+      options:
+        - Site / aplicação web
+        - Calculadora de dano / Times
+        - Dados e pipeline
+        - Power BI
+        - Documentação

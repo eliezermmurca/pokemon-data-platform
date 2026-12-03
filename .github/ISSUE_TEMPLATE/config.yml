@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Ver o site
+    url: https://eliezermmurca.github.io/pokemon-data-platform/
+    about: Versão publicada no GitHub Pages.
+  - name: Relatar vulnerabilidade
+    url: https://github.com/eliezermmurca/pokemon-data-platform/security/advisories/new
+    about: Problemas de segurança são relatados em privado (veja SECURITY.md).

@@ -74,6 +74,8 @@
     {% block content %}{% endblock %}
   </main>
   <footer>Dados: PokéAPI · camada gold (Parquet) · FastAPI + DuckDB + Chart.js
+    <br><small class="disclaimer">Dados e imagens da <a class="link" href="https://pokeapi.co/">PokéAPI</a>, não fornecidos pelo autor do projeto.
+    Pokémon e seus nomes são marcas da Nintendo, Game Freak e The Pokémon Company. Projeto de estudo, sem fins comerciais e sem afiliação.</small>
     {% if static_mode %}<br>Versão estática (GitHub Pages) gerada em {{ built_at }} ·
     <a class="link" href="{{ repo_url }}">código e API completa no GitHub</a>{% endif %}</footer>
   <script>

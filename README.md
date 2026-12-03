@@ -102,6 +102,12 @@ Cada etapa tem um documento explicando o que o código faz, por quê, como funci
 
 Outros documentos: [ferramentas](docs/ferramentas.md) · [inicializador](docs/inicializador.md)
 
-## Créditos
+## Comunidade
 
-Dados e imagens: [PokéAPI](https://pokeapi.co/) e [PokeAPI/sprites](https://github.com/PokeAPI/sprites). Pokémon e seus nomes são marcas da Nintendo, Game Freak e The Pokémon Company; este é um projeto de estudo sem fins comerciais.
+[Como contribuir](CONTRIBUTING.md) · [Código de conduta](CODE_OF_CONDUCT.md) · [Segurança](SECURITY.md) · [Acessibilidade](ACCESSIBILITY.md) · [Licença](LICENSE)
+
+## Créditos e aviso legal
+
+- **Os dados não são produzidos nem fornecidos pelo autor deste repositório.** Dados vêm da [PokéAPI](https://pokeapi.co/) e imagens do [PokeAPI/sprites](https://github.com/PokeAPI/sprites); este projeto apenas os baixa e transforma.
+- **Pokémon, seus nomes, personagens e marcas são propriedade da Nintendo**, Game Freak e The Pokémon Company. Este é um projeto de estudo sem fins comerciais e sem afiliação a essas empresas.
+- A [licença MIT](LICENSE) cobre apenas o código. © 2026 Eliézer M. Murça.
