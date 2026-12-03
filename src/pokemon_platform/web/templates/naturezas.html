@@ -60,14 +60,14 @@ mNat.innerHTML = "<thead><tr><th>↑ aumenta \\ reduz →</th>" + STATS.map(s =>
 fNat.innerHTML = NAT.map(n => `<option value="${n.nature_id}">${esc(n.nature_display)}${n.is_neutral ? " (neutra)" : ` (+${n.aumenta} / −${n.diminui})`}</option>`).join("");
 fNat.value = (NAT.find(n => n.nature_name === "adamant") || NAT[0]).nature_id;
 let catalog = null, mon = null;
-fetch("/api/times/catalogo").then(r => r.json()).then(c => {
+fetch(api("times/catalogo")).then(r => r.json()).then(c => {
   catalog = c;
   lMon.innerHTML = c.pokemon.map(p => `<option value="${esc(p.n)}">`).join("");
 });
 fMon.addEventListener("input", async () => {
   const p = catalog?.pokemon.find(x => norm(x.n) === norm(fMon.value.trim()));
   if (!p) return;
-  mon = await fetch("/api/pokemon/" + p.id).then(r => r.json());
+  mon = await fetch(api("pokemon/" + p.id)).then(r => r.json());
   sim_();
 });
 [fNat, fLvl].forEach(el => el.addEventListener("input", sim_));

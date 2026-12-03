@@ -1,0 +1,14 @@
+feat(web): versao estatica do site no GitHub Pages
+
+- static_site.py: gera o site a partir do app FastAPI (TestClient) com paginas
+  de detalhe, uma pagina por combinacao de filtros (visao geral e rankings),
+  fichas e listas da API em .json, 404 e prefixo da subpasta nos links
+- api() no app.js escolhe /api/... (servidor) ou <base>/api/....json (estatico)
+- Comparador le ?ids= da URL e monta a comparacao pelas fichas no modo estatico
+- base.html: STATIC_SITE/BASE, redirecionamento de filtros, link do GitHub
+- Workflow .github/workflows/pages.yml gera e publica a cada push
+- data/gold/*.parquet versionado (1,3 MB) como fonte do site
+- docs/11-github-pages.md e README com o link do site
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_014AefYVW7ciUttk2Bo1BDP2

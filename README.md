@@ -2,11 +2,14 @@
 
 Projeto de portfólio de **Engenharia de Dados**. Ele coleta dados da [PokéAPI](https://pokeapi.co/), processa tudo em camadas (bronze, silver, gold) com verificações de qualidade e entrega o resultado em dois lugares: um **dashboard no Power BI** e uma **aplicação web** (FastAPI) com API REST, Pokédex, rankings, montador de times e calculadora de dano.
 
+**Site no ar:** https://eliezermmurca.github.io/pokemon-data-platform/ (versão estática no GitHub Pages, publicada pelo GitHub Actions; ver [docs/11-github-pages.md](docs/11-github-pages.md)).
+
 ## Arquitetura
 
 ```
 PokéAPI ──> Python + dlt ──> DuckDB ──> Polars + SQL ──> Parquet (gold) ──┬──> Power BI
- (fonte)     (ingestão)      (bronze)   (silver / gold)   (camada final)   └──> FastAPI (API + site)
+ (fonte)     (ingestão)      (bronze)   (silver / gold)   (camada final)   ├──> FastAPI (API + site)
+                                                                            └──> GitHub Pages (site estático)
                   └──────────────── Prefect (orquestração semanal) ────────────────┘
 ```
 
@@ -19,6 +22,7 @@ PokéAPI ──> Python + dlt ──> DuckDB ──> Polars + SQL ──> Parque
 | Orquestração | Prefect | Pipeline completo agendado para segunda-feira, 06:00 |
 | BI | Power BI (.pbip) | 8 páginas: visão geral, tipos, rankings, Pokédex, golpes, comparador... |
 | Aplicação | FastAPI + Jinja2 + Chart.js | API REST documentada (`/docs`) e site com filtros instantâneos |
+| Publicação | GitHub Actions + Pages | Gera a versão estática do site a partir da gold e publica a cada push |
 
 Por que cada ferramenta foi escolhida: [docs/ferramentas.md](docs/ferramentas.md)
 
@@ -39,10 +43,11 @@ src/pokemon_platform/
   orchestration/    # flow e agendamento do Prefect
   web/              # FastAPI: API REST, páginas (Jinja2) e arquivos estáticos (JS/CSS)
 sql/gold/           # modelos SQL da camada gold (dimensões, fatos, agregados)
-data/               # bronze, silver e gold (gerados pelo pipeline, fora do Git)
+data/               # bronze, silver e gold (gerados pelo pipeline; só a gold vai para o Git)
 bi/                 # projeto Power BI (.pbip) e scripts que geram modelo e relatório
 scripts/            # atalhos PowerShell (servidor Prefect e agendamento)
 docs/               # documentação de cada etapa
+.github/workflows/  # publicação do site estático no GitHub Pages
 tests/              # testes (pytest)
 iniciar.bat         # menu para rodar tudo no Windows
 ```
@@ -70,7 +75,13 @@ python -m pokemon_platform.orchestration.flows  # execução única
 # agendado (segunda 06:00) + interface web: ver docs/03-orquestracao.md
 ```
 
-Os dados (`data/`) não vão para o Git: são reproduzíveis rodando o pipeline.
+Versão estática do site (a mesma publicada no GitHub Pages), com prévia local:
+
+```powershell
+python -m pokemon_platform.web.static_site --serve   # http://127.0.0.1:8001/pokemon-data-platform/
+```
+
+Os dados brutos (`data/pokemon.duckdb`, bronze e silver) não vão para o Git: são reproduzíveis rodando o pipeline. A gold (1,3 MB de Parquet) vai, porque é a fonte do site publicado.
 
 ## Roadmap e documentação
 
@@ -87,6 +98,7 @@ Cada etapa tem um documento explicando o que o código faz, por quê, como funci
 - [x] Etapa 5.2: naturezas, locais de encontro por jogo, árvores de evolução com condições e montador de times com exportação de imagem ([docs](docs/08-evolucoes-naturezas-times.md))
 - [x] Etapa 5.3: EVs com limite 252/510 e calculadora de dano (fórmula dos jogos, 16 rolls, chance de nocaute) com teste em dummy ([docs](docs/09-calculadora-de-dano.md))
 - [x] Etapa 5.4: status no atacante e no alvo, condições especiais dos golpes e modo escuro ([docs](docs/10-status-condicoes-e-modo-escuro.md))
+- [x] Etapa 6: site estático no GitHub Pages, publicado pelo GitHub Actions ([docs](docs/11-github-pages.md))
 
 Outros documentos: [ferramentas](docs/ferramentas.md) · [inicializador](docs/inicializador.md)
 

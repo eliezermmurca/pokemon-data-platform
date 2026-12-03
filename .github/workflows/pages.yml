@@ -1,0 +1,62 @@
+# Publica a versão estática do site no GitHub Pages.
+#
+# A cada push na main que mexa no site ou nos dados da gold (ou manualmente, pela aba
+# Actions), gera o site com `python -m pokemon_platform.web.static_site` a partir dos
+# Parquet em data/gold/ e publica o resultado no Pages.
+# Detalhes: docs/11-github-pages.md
+name: GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/pokemon_platform/web/**"
+      - "src/pokemon_platform/config.py"
+      - "data/gold/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Só uma publicação por vez; uma nova cancela a anterior que ainda não terminou.
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # Só o necessário para gerar o site (sem dlt, Prefect e Polars do pipeline)
+      - name: Instalar dependências do site
+        run: pip install fastapi jinja2 duckdb httpx
+
+      - name: Gerar o site estático
+        env:
+          PYTHONPATH: src
+        run: python -m pokemon_platform.web.static_site --out site --base "/${{ github.event.repository.name }}"
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

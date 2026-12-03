@@ -91,12 +91,17 @@ GOLD_SQL = {
 
 
 @pytest.fixture(scope="module")
-def client(tmp_path_factory):
+def gold(tmp_path_factory):
     gold = tmp_path_factory.mktemp("gold")
     con = duckdb.connect()
     for table, sql in GOLD_SQL.items():
         con.execute(f"create table {table} as {sql}")
         con.execute(f"copy {table} to '{(gold / f'{table}.parquet').as_posix()}' (format parquet)")
+    return gold
+
+
+@pytest.fixture(scope="module")
+def client(gold):
     return TestClient(create_app(gold))
 
 
@@ -222,3 +227,23 @@ def test_tema_e_versao_dos_estaticos(client):
     for nome in ("style.css", "app.js", "damage.js"):
         assert f"/static/{nome}?v=" in html
     assert client.get("/static/damage.js").status_code == 200
+
+
+def test_site_estatico(gold, tmp_path):
+    from pokemon_platform.web.static_site import build, prefix_links, variant_key
+
+    out = tmp_path / "site"
+    build(out, "/repo", "https://github.com/u/repo", gold_dir=gold)
+    for rel in ("index.html", "pokedex.html", "times.html", "pokemon/6.html", "pokemon/10034.html",
+                "golpe/52.html", "evolucao/2.html", "api/pokemon/6.json", "api/tipos/efetividade.json",
+                "v/formas-1.html", "rankings-v/geracao-1_tipo-fire.html", "404.html", ".nojekyll"):
+        assert (out / rel).exists(), rel
+    html = (out / "pokemon/6.html").read_text(encoding="utf-8")
+    assert "window.STATIC_SITE = true" in html and 'href="/repo/pokedex"' in html
+    assert 'href="/pokedex"' not in html and "https://github.com/u/repo" in html
+    # o modo estático não pode "vazar" para o servidor depois do build
+    from pokemon_platform.web import pages
+    assert pages.templates.env.globals["static_mode"] is False
+    assert variant_key({"tipo": "fire", "formas": "", "geracao": "3"}) == "geracao-3_tipo-fire"
+    assert prefix_links('<a href="/">x</a> "/pokemon/6" "/pokemon-data"', "/r") == \
+        '<a href="/r/">x</a> "/r/pokemon/6" "/pokemon-data"'

@@ -8,6 +8,13 @@
  * - makeSortable: ordenação por clique em tabelas já montadas pelo servidor.
  */
 const TYPE_PT = window.TYPE_PT || {};
+
+/* Endereço de um recurso da API. No servidor: /api/pokemon/6. Na versão estática
+ * (GitHub Pages, sem Python) os mesmos dados foram gravados como arquivos .json:
+ * <BASE>/api/pokemon/6.json. As páginas chamam sempre api("pokemon/6"). */
+function api(path) {
+  return window.STATIC_SITE ? `${window.BASE}/api/${path}.json` : `/api/${path}`;
+}
 const TYPE_COLORS = window.TYPE_COLORS || {};
 
 function esc(v) {

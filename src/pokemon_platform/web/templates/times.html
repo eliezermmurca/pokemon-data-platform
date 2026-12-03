@@ -41,9 +41,9 @@ const STAT_LABELS = ["HP", "Ataque", "Defesa", "Atq. Esp.", "Def. Esp.", "Veloci
 const STAT_SHORT = ["HP", "Atq", "Def", "AtE", "DfE", "Vel"];
 const NEUTRAL = NAT.find(n => n.is_neutral) || NAT[0];
 const KEY = "pdp.times.v1";
-const details = new Map();              // cache de /api/pokemon/{id}
+const details = new Map();              // cache de api("pokemon/{id}")
 let matrix = null;                      // efetividade de tipos (para cobertura)
-fetch("/api/tipos/efetividade").then(r => r.json()).then(m => { matrix = m.matriz; analysis(); });
+fetch(api("tipos/efetividade")).then(r => r.json()).then(m => { matrix = m.matriz; analysis(); });
 
 // ------------------------------------------------------------ estado e persistência
 const emptyTeam = name => ({name, slots: [null, null, null, null, null, null]});
@@ -63,7 +63,7 @@ const team = () => store.teams[store.current];
 function save() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) { /* ignorado */ } }
 
 async function detail(id) {
-  if (!details.has(id)) details.set(id, await fetch("/api/pokemon/" + id).then(r => r.json()));
+  if (!details.has(id)) details.set(id, await fetch(api("pokemon/" + id)).then(r => r.json()));
   return details.get(id);
 }
 const nature = s => NAT.find(n => n.nature_id === s.nature) || NEUTRAL;

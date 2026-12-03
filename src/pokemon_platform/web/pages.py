@@ -31,6 +31,8 @@ def asset(path: str) -> str:
 
 
 templates.env.globals["asset"] = asset
+# Valores padrão para o servidor; o gerador da versão estática (static_site.py) troca.
+templates.env.globals.update(static_mode=False, base_path="", repo_url="", built_at="")
 
 TYPE_PT = {
     "normal": "Normal", "fire": "Fogo", "water": "Água", "grass": "Planta",

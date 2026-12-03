@@ -48,8 +48,14 @@ lMon.innerHTML = OPTIONS.map(o => `<option value="${esc(label(o))}">`).join("");
 const ids = () => data.map(d => d.info.pokemon_id);
 async function load(newIds) {
   if (!newIds.length) { data = []; draw(); return; }
-  const r = await fetch("/api/comparar?ids=" + newIds.join(","));
-  data = r.ok ? await r.json() : [];
+  if (window.STATIC_SITE) {
+    // Versão estática: monta a comparação com a ficha (.json) de cada Pokémon.
+    const fichas = await Promise.all(newIds.map(i => fetch(api("pokemon/" + i)).then(r => r.ok ? r.json() : null)));
+    data = fichas.filter(Boolean).map(d => ({info: d.info, atributos: d.atributos, defesa: d.defesa}));
+  } else {
+    const r = await fetch(api("comparar?ids=" + newIds.join(",")));
+    data = r.ok ? await r.json() : [];
+  }
   draw();
 }
 fAdd.addEventListener("input", () => {
@@ -115,6 +121,9 @@ function draw() {
     "<tr class='sum'><th>Resistências + imunidades</th>" + mult.map(m => `<td class="num">${Object.values(m).filter(v => v < 1).length}</td>`).join("") + "</tr>" +
     "</tbody>";
 }
-draw();
+// Abre com os ids da URL (?ids=6,9). No servidor eles já vêm prontos; na versão
+// estática a página sempre traz a seleção padrão, então carrega a da URL aqui.
+const fromUrl = (new URLSearchParams(location.search).get("ids") || "").split(",").map(Number).filter(Boolean).slice(0, 9);
+if (fromUrl.length && fromUrl.join() !== ids().join()) load(fromUrl); else draw();
 </script>
 {% endblock %}

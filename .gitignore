@@ -9,6 +9,8 @@ venv/
 
 # Dados gerados (reproduzíveis pelo pipeline)
 data/**/*.parquet
+# ...exceto a gold (1,3 MB): é a fonte do site no GitHub Pages (docs/11-github-pages.md)
+!data/gold/*.parquet
 data/**/*.duckdb
 data/**/*.duckdb.wal
 !data/**/.gitkeep
@@ -33,3 +35,6 @@ Thumbs.db
 .vscode/
 .idea/
 .env
+
+# Site estático gerado (python -m pokemon_platform.web.static_site)
+site/

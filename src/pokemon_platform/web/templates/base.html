@@ -5,6 +5,30 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Pokémon Data Platform{% endblock %}</title>
   <script>
+    // Versão estática (GitHub Pages): sem servidor; dados da API viram arquivos .json
+    // e o site fica dentro de uma subpasta (BASE), ex.: /pokemon-data-platform.
+    window.STATIC_SITE = {{ 'true' if static_mode else 'false' }};
+    window.BASE = {{ base_path | tojson }};
+  </script>
+  {% if static_mode and page in ('home', 'rankings') %}
+  <script>
+    // Filtros que o servidor aplicava (?formas=1&geracao=3&tipo=fire): na versão
+    // estática cada combinação foi gerada como uma página própria. Este script
+    // leva para a página da combinação pedida (o formulário continua igual).
+    (() => {
+      const ok = {formas: v => (["1", "on", "true"].includes(v) ? "1" : ""),
+                  geracao: v => (/^\d+$/.test(v) ? v : ""), tipo: v => (/^[a-z]+$/.test(v) ? v : "")};
+      const key = [...new URLSearchParams(location.search)].map(([k, v]) => [k, ok[k] ? ok[k](v) : ""])
+        .filter(([, v]) => v).map(([k, v]) => k + "-" + v).sort().join("_");
+      const plain = {{ ('' if page == 'home' else 'rankings') | tojson }};
+      const root = {{ ('v' if page == 'home' else 'rankings-v') | tojson }};
+      const want = window.BASE + "/" + (key ? root + "/" + key : plain);
+      const here = location.pathname.replace(/\.html$/, "").replace(/\/index$/, "");
+      if (here.replace(/\/$/, "") !== want.replace(/\/$/, "")) location.replace(want + location.search + location.hash);
+    })();
+  </script>
+  {% endif %}
+  <script>
     // Tema (claro/escuro): escolha salva no navegador; sem escolha, segue o sistema.
     // Roda antes do CSS para a página já abrir com as cores certas.
     (() => {
@@ -38,14 +62,20 @@
       <a href="/evolucoes" class="{{ 'on' if page in ('evolucoes', 'evolucao') }}">Evoluções</a>
       <a href="/comparar" class="{{ 'on' if page == 'comparar' }}">Comparador</a>
       <a href="/times" class="{{ 'on' if page == 'times' }}">Times</a>
+      {% if static_mode %}
+      <a href="{{ repo_url }}" class="api" title="Código no GitHub">GitHub</a>
+      {% else %}
       <a href="/docs" class="api">API</a>
+      {% endif %}
       <button type="button" class="theme-btn" id="btnTheme" title="Alternar modo claro/escuro"></button>
     </nav>
   </header>
   <main>
     {% block content %}{% endblock %}
   </main>
-  <footer>Dados: PokéAPI · camada gold (Parquet) · FastAPI + DuckDB + Chart.js</footer>
+  <footer>Dados: PokéAPI · camada gold (Parquet) · FastAPI + DuckDB + Chart.js
+    {% if static_mode %}<br>Versão estática (GitHub Pages) gerada em {{ built_at }} ·
+    <a class="link" href="{{ repo_url }}">código e API completa no GitHub</a>{% endif %}</footer>
   <script>
     // Cores do tema para todos os gráficos
     Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
